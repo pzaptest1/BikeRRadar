@@ -2,8 +2,8 @@
 
 | Phase | Work | Exit gate |
 |---|---|---|
-| 1A (this starter) | frame contract, deterministic assessment, simple simulation, browser playback, tests | native build/test, documented limitations |
-| 1B (next) | capture schema and replay, configurable scenarios, missed/false detections, latency and jitter, percentile warning metrics, fuzzing and CI | deterministic golden replay, fault-injection suite, baseline performance report |
+| 1A | frame contract, deterministic assessment, simple simulation, browser playback, tests | native build/test, documented limitations |
+| 1B | versioned capture/replay, configurable scenarios, missed/false detections, latency/jitter, percentile warning metrics, deterministic CLI fuzz smoke test and Python-version CI | deterministic golden replay, fault-injection suite, baseline performance report |
 | 1C | stateful tracking/Hysteresis, relative-angle geometry, stationary-clutter and bicycle motion model | comparison against ground truth with explicit error metrics |
 | 2 | radar candidate study then bench evaluation; choose sensor from evidence | measured range and timestamp/sign/units, output schema, power and controlled target tests |
 | 3 | ESP-IDF adapter, task scheduling, authenticated communication, receiver watchdog | target build, HIL/replay and secure protocol tests |

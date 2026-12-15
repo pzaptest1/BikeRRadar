@@ -19,7 +19,7 @@ docker compose up lab
 4. Open http://localhost:8080. Select a scenario and radar limit, run, then play or scrub through the frames. Export JSON for offline analysis.
 5. Stop with Ctrl+C or `docker compose down`.
 
-The initial Docker image build requires access to Docker Hub and Debian package repositories; no network or third-party Python/JS libraries are needed at runtime. Source is baked into the image; rebuild after edits (`docker compose up --build lab`). Port 8080 is published only to loopback. Docker is configured but has not been executed in the delivery environment.
+The initial Docker image build requires access to Docker Hub and Debian package repositories; no network or third-party Python/JS libraries are needed at runtime. Source is baked into the image; rebuild after edits (`docker compose up --build lab`). Port 8080 is published only to loopback. The current native and Docker test baseline is recorded in `docs/verification.md`.
 
 ## Native alternative (macOS / Linux)
 
@@ -52,6 +52,16 @@ python3 -m simulator.run --scenario dropout --range 25 --no-noise > fault.json
 ```
 
 Scenarios: single, multiple, matching, empty, dropout, unhealthy. Each produces 201 frames at 10 Hz over 20 simulation seconds. The range selector represents an **idealized detection cutoff**, not a demonstrated sensor capability. A fixed seed gives repeatable synthetic noise. The dashboard is a playback of C++ results, not a JavaScript implementation of assessment logic.
+
+Create an input-only capture and replay it through the C++ engine:
+
+```sh
+python3 -m simulator.run --scenario multiple --miss-probability 0.1 --false-detection-probability 0.05 --latency-ms 120 --jitter-ms 30 --capture-out /tmp/multiple-capture.json > /tmp/multiple-replay.json
+python3 -m simulator.run --replay /tmp/multiple-capture.json > /tmp/multiple-replay-again.json
+make benchmark
+```
+
+The capture is versioned JSON containing synthetic truth, measured frames and generation parameters. Miss/false-detection probabilities and delivery timing are simulation controls, not measured sensor behavior. Replay output includes capture-time-aligned miss/false-warning counts and nearest-rank p50/p90/p95 warning metrics. The benchmark includes host process and protocol overhead; it is not an embedded timing guarantee.
 
 ## Git and Codex
 

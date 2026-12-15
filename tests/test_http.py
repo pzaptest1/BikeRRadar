@@ -28,7 +28,17 @@ class HTTPTests(unittest.TestCase):
             data=json.load(r)
             self.assertEqual(data["range_m"],50)
             self.assertEqual(data["samples"][45]["assessment"]["reason"],"stale")
+    def test_fault_controls(self):
+        query="scenario=empty&duration=1&dt_ms=100&false_detection_probability=1&latency_ms=600&jitter_ms=0"
+        with urlopen(self.url+"/api/simulate?"+query,timeout=5) as response:
+            data=json.load(response)
+        self.assertGreater(data["metrics"]["false_detection_samples"],0)
+        with self.assertRaises(HTTPError) as cm:
+            urlopen(self.url+"/api/simulate?miss_probability=2",timeout=5)
+        self.assertEqual(cm.exception.code,400)
+        cm.exception.close()
     def test_rejections(self):
         for path,code in [("/api/simulate?range=99",400),("/api/simulate?scenario=single&scenario=empty",400),("/api/simulate?file=secret",400),("/../README.md",404)]:
             with self.assertRaises(HTTPError) as cm: urlopen(self.url+path,timeout=5)
             self.assertEqual(cm.exception.code,code)
+            cm.exception.close()

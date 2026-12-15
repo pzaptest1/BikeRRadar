@@ -23,6 +23,14 @@ flowchart LR
 - Python batches synthetic samples into one CLI process with a 10-second timeout. JSON results attached to truth, measured frame and clock. The UI replays these results only.
 - Local Python threaded HTTP server allows fixed static resources and scenario parameters only; no arbitrary shell command, file access or upload. It is not hardened for public access.
 
+## Phase 1B capture and experiment path
+
+- `veloradar.capture` schema version 1 stores generator metadata plus samples containing truth, the captured frame (or no frame), sample time and dropout status. Validation rejects unknown versions, malformed fields, nonfinite numbers and out-of-order sample times before replay. Captures contain simulator inputs only; replay assessments and derived metrics are added to a separate output object.
+- `python3 -m simulator.run --capture-out PATH` writes a capture; `--replay PATH` validates it and sends its frames through the compiled C++ CLI. The assessment algorithm remains exclusively in C++.
+- Miss probability is applied independently to in-range synthetic targets. False detections use reserved synthetic IDs and are never inserted into truth. Latency plus seeded bounded jitter changes frame delivery time; the measurement's original capture timestamp is retained so the existing stale-frame rule can be exercised. No packet loss, reordering guarantee or sensor distribution is claimed.
+- Metrics compare detections with ground truth at the measurement's capture time. They report missed target samples, false detection samples, false warning samples, nearest-rank p50/p90/p95 warning delay and range-over-closing estimates. They are synthetic dataset diagnostics, not safety or real-world accuracy claims.
+- `make benchmark` measures repeated 201-frame host CLI batches, including process startup and text/JSON conversion. Results are machine/runtime-specific and do not establish embedded deadlines or core-only timing.
+
 ## Future embedded architecture (not implemented)
 
 Radar adapter -> acquisition task -> frame normalization -> assessment -> output policy -> lighting driver / authenticated transport -> receiver watchdog and display. Hardware clock, diagnostics, power measurement and supervisor interfaces belong outside portable engine. Avoid raw C struct serialization. Versioned fixed-width encoding, bounded decode, authentication, session identity, sequence/expiry, key provisioning and recovery require dedicated design. Capture/replay harness should support real sampled frames with provenance and privacy review.

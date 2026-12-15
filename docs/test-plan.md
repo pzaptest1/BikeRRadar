@@ -1,6 +1,8 @@
 # Test plan
 
-Run `make test` from repo root. C++ tests cover absence, healthy/no target, unhealthy, current/future/stale timestamps including exact 500 ms edge, 2/4/8 s thresholds, closing-speed minimum, negative speeds, competing target urgency, ties, duplicate IDs, range bounds, nonfinite values, excess targets, invalid config. Python tests exercise deterministic radar generation, geometry, range comparison, all six scenarios through native engine, start-up absence, dropout/recovery, unhealthy/recovery, receding and multi-track, malformed CLI, invalid parameters. HTTP smoke tests validate routes, headers and error handling.
+Run `make test` from repo root. C++ tests cover absence, healthy/no target, unhealthy, current/future/stale timestamps including exact 500 ms edge, 2/4/8 s thresholds, closing-speed minimum, negative speeds, competing target urgency, ties, duplicate IDs, range bounds, nonfinite values, excess targets, invalid config. Python tests exercise deterministic radar generation, geometry, range comparison, all six scenarios through native engine, start-up absence, dropout/recovery, unhealthy/recovery, receding and multi-track, versioned capture validation and round-trip replay, injected misses/false detections, delivery latency/jitter, percentile metrics, malformed CLI and deterministic fuzz inputs. HTTP smoke tests validate routes, headers, parameter bounds and fault injection.
+
+Run `make benchmark` for the repeatable 201-frame host CLI baseline. It includes process launch and text/JSON conversion, so its timing is not a real-time guarantee or an isolated C++ assessor benchmark. CI runs tests on Python 3.12 and 3.14 and invokes a short benchmark smoke run.
 
 Manual dashboard acceptance:
 1. Start lab, choose single/150 m and Run; play and scrub. Watch the state escalate then clear to **No detection**, not road clear.
@@ -10,4 +12,4 @@ Manual dashboard acceptance:
 5. Unhealthy: fault from 4 s to 8 s. Matching/receding with noise off should show no closing targets.
 6. Pause/reset/seek; export JSON and inspect fields. Ensure timeline and frame age agree.
 
-Future validation: sanitizers and coverage, parser fuzzing, packet loss and reordering, clock rollovers, false positives/negatives, accuracy against reference system, HIL, power, environmental and authorized controlled-course trials. Set acceptance thresholds using measured ground truth before trial. No public-road tests in this phase.
+Future validation: sanitizers and coverage, coverage-guided parser fuzzing, packet loss and reordering, clock rollovers, false positives/negatives, accuracy against reference system, HIL, power, environmental and authorized controlled-course trials. Set acceptance thresholds using measured ground truth before trial. No public-road tests in this phase.

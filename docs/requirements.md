@@ -9,13 +9,16 @@ Scope: virtual proof of concept to evaluate approach-warning logic, not a produc
 | VR-003 | Classify closing targets | nonclosing/slow targets excluded; smallest range/closing ratio prioritized |
 | VR-004 | Report explicit unavailable state | absent, stale, unhealthy, future, invalid frames return fault |
 | VR-005 | Support multiple reported track IDs | duplicate IDs rejected; deterministic tie break on smallest ID |
-| VR-006 | Deterministic simulator | fixed-seed noise; 25/50/100/150 m synthetic cutoff; 6 scenarios |
-| VR-007 | End-to-end replay | Python invokes compiled C++ CLI; result count matches input |
+| VR-006 | Deterministic simulator | fixed-seed noise and fault injection; configurable duration/cadence; 25/50/100/150 m synthetic cutoff; 6 scenarios |
+| VR-007 | Versioned end-to-end replay | schema-versioned capture; Python invokes compiled C++ CLI; result count matches input; unknown versions rejected |
 | VR-008 | Visual observability | road, tracks, frame age, priority target, state timeline, playback, JSON export |
 | VR-009 | Local-first execution | no runtime dependencies beyond compiler/build tools and Python/standard browser; loopback |
 | VR-010 | Regression coverage | core assertion tests plus Python integration and HTTP smoke tests |
 | VR-011 | Reproducibility | Dockerfile/Compose, Make, optional CMake and VS Code tasks |
 | VR-012 | Transparent limitations | hardware assumptions recorded; no clear-road claim |
+| VR-013 | Fault-injection metrics | deterministic missed/false detections and latency/jitter; truth-aligned missed/false counts and p50/p90/p95 warning metrics |
+| VR-014 | Regression and fuzz coverage | golden capture, malformed-input fuzz smoke test, HTTP validation, CI on Python 3.12 and 3.14 |
+| VR-015 | Performance baseline | repeatable host CLI batch report with environment and process overhead explicitly identified |
 
 ## Proposed assessment rules
 
@@ -31,6 +34,10 @@ Healthy frame age <=500 ms; positive closing speed >=0.5 m/s. The simple estimat
 | FAULT | no frame, self-reported failure, stale/future time or invalid contents/config |
 
 No hysteresis, filtered track state, bearing, cyclist yaw, collision probability or persistent receiver state yet. A valid frame with no qualifying targets is not proof of an empty road. Future track association will require evidence and a changed data contract.
+
+## Phase 1B simulation limits
+
+Capture schema `veloradar.capture` version 1 records synthetic truth, measured frames, monotonic sample times and the parameters used to generate them. Miss probability applies per in-range truth target; false-detection probability applies per generated frame. Latency and bounded jitter delay frame delivery while preserving capture timestamps. These are controllable simulation perturbations, not measured sensor distributions. Warning-delay percentiles compare first in-range truth with the first C++ assessment for that track. Range/closing percentiles remain urgency estimates, not collision-time predictions.
 
 ## Future objectives (not acceptance for v0.1.0)
 
