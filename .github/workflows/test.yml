@@ -1,0 +1,9 @@
+name: Virtual lab tests
+on: [push, pull_request]
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test
+      - run: node --check web/app.js

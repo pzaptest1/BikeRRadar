@@ -1,0 +1,85 @@
+# VeloRadar v0.1.0 — Virtual Lab
+
+A research prototype for a bicycle-mounted rear-approach radar and smart tail light. Phase 1 is entirely synthetic. This repository contains portable C++17 assessment logic, a Python 3 simulator, a local dashboard and a test suite.
+
+**Not a road safety device.** No actual radar, lighting, wireless link, batteries, ESP32 firmware or Wahoo integration has been validated. Never use the model's "No detection" as confirmation that a road is clear. Keep normal observation and an independent approved light.
+
+## Start here (Docker, recommended on the Intel Mac)
+
+1. Extract the ZIP into your chosen project directory and open the `VeloRadar` folder in VS Code.
+2. Ensure Docker Desktop is running and Docker Compose v2 is available.
+3. From the VS Code terminal:
+
+```sh
+docker compose build
+docker compose run --rm lab make test
+docker compose up lab
+```
+
+4. Open http://localhost:8080. Select a scenario and radar limit, run, then play or scrub through the frames. Export JSON for offline analysis.
+5. Stop with Ctrl+C or `docker compose down`.
+
+The initial Docker image build requires access to Docker Hub and Debian package repositories; no network or third-party Python/JS libraries are needed at runtime. Source is baked into the image; rebuild after edits (`docker compose up --build lab`). Port 8080 is published only to loopback. Docker is configured but has not been executed in the delivery environment.
+
+## Native alternative (macOS / Linux)
+
+Install a C++17 compiler, Make, Python 3.9+ and Git. On macOS, Xcode Command Line Tools provide Make and Clang; install Python separately if missing.
+
+```sh
+make test
+make lab
+```
+
+Visit http://127.0.0.1:8080. Ctrl+C stops the server. Use a different port with `python3 -m simulator.server --port 8081` after `make all`.
+
+Optional CMake build (CMake 3.16+):
+
+```sh
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+python3 -m unittest discover -s tests -v
+```
+
+CMake configuration is supplied but not run in the delivery environment. Use Make for the verified path. For an alternate binary path set `VELORADAR_ENGINE` when running the simulator/server (CLI test expects build/engine_cli).
+
+## Headless experiments
+
+```sh
+make all
+python3 -m simulator.run --scenario multiple --range 150 > multi.json
+python3 -m simulator.run --scenario dropout --range 25 --no-noise > fault.json
+```
+
+Scenarios: single, multiple, matching, empty, dropout, unhealthy. Each produces 201 frames at 10 Hz over 20 simulation seconds. The range selector represents an **idealized detection cutoff**, not a demonstrated sensor capability. A fixed seed gives repeatable synthetic noise. The dashboard is a playback of C++ results, not a JavaScript implementation of assessment logic.
+
+## Git and Codex
+
+```sh
+git init
+git add .
+git commit -m "Initial VeloRadar v0.1.0 virtual lab"
+git tag -a v0.1.0 -m "Phase 1 starter"
+```
+
+Set Git identity if prompted; no remote is required. Open Codex in VS Code and ask:
+> Read AGENTS.md, docs/requirements.md, docs/architecture.md and docs/roadmap.md. Run make test (or Docker), summarize the architecture and propose the next small change for Phase 1. Do not select or buy radar hardware yet.
+
+The ZIP contains no .git directory; initialize locally. VS Code tasks are provided for Make build, tests and local lab. Use the integrated terminal for Docker.
+
+## Repository map
+
+| Path | Purpose |
+|---|---|
+| components/radar/include/radar.hpp | Fixed-capacity frame model and RadarSource interface |
+| components/threat_engine/ | Portable C++ assessor |
+| tools/engine_cli.cpp | Host-only text protocol adapter |
+| simulator/ | Ground truth, radar model, engine replay and server |
+| web/ | Local dashboard, no CDN |
+| tests/ | Core assertions and integration tests |
+| docs/ | Requirements, architecture, threat model, assumptions, roadmap, test plan |
+| hardware/ and firmware/ | Future integration boundaries; no physical design yet |
+| Dockerfile, compose.yaml | Isolated host lab |
+| AGENTS.md | Instructions for future Codex sessions |
+
+See docs/verification.md for the actual delivery checks. No license is assigned; decide before public distribution.

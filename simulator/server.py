@@ -1,0 +1,63 @@
+"""Local development server; fixed static files and allowlisted scenario parameters."""
+import argparse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+from urllib.parse import urlsplit, parse_qs
+from simulator.model import SCENARIOS
+from simulator.run import run
+
+WEB=Path(__file__).resolve().parents[1]/"web"
+STATIC={"/":("index.html","text/html"),"/app.js":("app.js","text/javascript"),"/style.css":("style.css","text/css")}
+class Handler(BaseHTTPRequestHandler):
+    def send(self,code,body,mime):
+        self.send_response(code)
+        self.send_header("Content-Type",mime+"; charset=utf-8")
+        self.send_header("Content-Length",str(len(body)))
+        self.send_header("Cache-Control","no-store")
+        self.send_header("X-Content-Type-Options","nosniff")
+        self.send_header("Content-Security-Policy","default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+        self.end_headers()
+        self.wfile.write(body)
+    def do_GET(self):
+        url=urlsplit(self.path)
+        if url.path in STATIC:
+            file,mime=STATIC[url.path]
+            self.send(200,(WEB/file).read_bytes(),mime)
+            return
+        if url.path=="/api/simulate":
+            try:
+                q=parse_qs(url.query,keep_blank_values=True,max_num_fields=4)
+                if set(q)-{"scenario","range","noise","seed"} or any(len(v)!=1 for v in q.values()):
+                    raise ValueError()
+                scenario=q.get("scenario",["single"])[0]
+                range_m=int(q.get("range",["150"])[0])
+                seed=int(q.get("seed",["7"])[0])
+                noise=q.get("noise",["1"])[0]
+                if scenario not in SCENARIOS or range_m not in (25,50,100,150) or noise not in ("0","1") or not 0<=seed<=2**31-1:
+                    raise ValueError()
+            except ValueError:
+                self.send(400,b'{"error":"Invalid scenario parameters"}',"application/json")
+                return
+            try:
+                body=json.dumps(run(scenario,range_m,seed,noise=="1"),allow_nan=False).encode()
+                self.send(200,body,"application/json")
+            except Exception as exc:
+                self.log_error("Simulation failed: %s",type(exc).__name__)
+                self.send(500,b'{"error":"Engine unavailable; run make first"}',"application/json")
+            return
+        self.send(404,b"Not found","text/plain")
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("--host",default="127.0.0.1")
+    p.add_argument("--port",type=int,default=8080)
+    a=p.parse_args()
+    server=ThreadingHTTPServer((a.host,a.port),Handler)
+    print(f"VeloRadar lab listening on http://{a.host}:{a.port}",flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
