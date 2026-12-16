@@ -8,7 +8,7 @@ function enable(ok){for(const id of ["play","reset","seek","export"]) $(id).disa
 function drawRoad(s){
   const cv=$("road"),ctx=cv.getContext("2d"),w=cv.width,h=cv.height;
   ctx.clearRect(0,0,w,h);ctx.fillStyle="#202e38";ctx.fillRect(32,50,w-64,198);
-  const x=d=>w-68-d/250*(w-124), y=l=>145-l*18;
+  const x=d=>w-68-d/250*(w-124), y=l=>145-l*(data.scenario==="clutter"?2:18);
   const boundary=x(data.range_m);
   ctx.fillStyle="#65dfbf12";ctx.fillRect(boundary,50,w-32-boundary,198);
   ctx.strokeStyle="#51616e";ctx.setLineDash([12,12]);ctx.beginPath();ctx.moveTo(32,145);ctx.lineTo(w-32,145);ctx.stroke();
@@ -17,7 +17,7 @@ function drawRoad(s){
   ctx.fillStyle="#e5edf4";ctx.beginPath();ctx.arc(x(0),y(0),9,0,Math.PI*2);ctx.fill();ctx.fillText("Cyclist",x(0),y(0)+28);
   for(const v of s.truth){
     if(v.gap_m>250)continue;
-    ctx.fillStyle="#8192a0";ctx.fillRect(x(v.gap_m)-17,y(v.lateral_m)-10,34,20);ctx.fillStyle="#111b22";ctx.fillRect(x(v.gap_m)+3,y(v.lateral_m)-7,7,14);
+    ctx.fillStyle="#8192a0";ctx.beginPath();ctx.arc(x(v.gap_m),y(v.lateral_m),7,0,Math.PI*2);ctx.fill();
     ctx.fillStyle="#cbd5df";ctx.fillText("#"+v.id,x(v.gap_m),y(v.lateral_m)-16);
   }
   for(const v of s.frame?.targets||[]){
@@ -43,6 +43,8 @@ function render(){
   $("reason").textContent=a.state==="FAULT"?a.reason.replaceAll("_"," "):a.state==="NO_DETECTION"?"No qualifying closing target":"Synthetic closing target";
   $("ttc").textContent=a.time_s<0?"—":a.time_s.toFixed(2)+" s";
   $("count").textContent=a.state==="FAULT"?"—":a.closing_count;$("target").textContent=a.target_id?"#"+a.target_id:"—";
+  $("reference").textContent=labels[s.truth_assessment.state];
+  $("instant").textContent=labels[s.instant_assessment.state];
   $("age").textContent=f?s.now_ms-f.captured_ms+" ms":"—";
   $("frameInfo").textContent=!f?"No frame received":(f.healthy?"Sensor reports healthy":"Sensor reports unhealthy")+(s.dropout?" · no fresh frame":"");
   $("rows").replaceChildren();
@@ -53,7 +55,7 @@ function render(){
 async function load(){
   if(loading)return;loading=true;stop();enable(false);$("run").disabled=true;$("runStatus").textContent="Running C++ engine…";
   try{const q=new URLSearchParams({scenario:$("scenario").value,range:$("range").value,noise:$("noise").checked?"1":"0"});const r=await fetch("/api/simulate?"+q);if(!r.ok)throw Error("Simulation unavailable");data=await r.json();index=0;$("seek").max=data.samples.length-1;render();enable(true);$("runStatus").textContent="Native engine · "+data.samples.length+" frames";}
-  catch(e){$("runStatus").textContent=e.message;data=null;$("state").textContent="UNAVAILABLE";$("reason").textContent="Run make and restart the lab";$("alert").className="alert fault";for(const id of ["ttc","count","target","age"])$(id).textContent="—";$("rows").replaceChildren();$("frameInfo").textContent="No current simulation";for(const id of ["road","timeline"]){const c=$(id);c.getContext("2d").clearRect(0,0,c.width,c.height);}}
+  catch(e){$("runStatus").textContent=e.message;data=null;$("state").textContent="UNAVAILABLE";$("reason").textContent="Run make and restart the lab";$("alert").className="alert fault";for(const id of ["ttc","count","target","age","reference","instant"])$(id).textContent="—";$("rows").replaceChildren();$("frameInfo").textContent="No current simulation";for(const id of ["road","timeline"]){const c=$(id);c.getContext("2d").clearRect(0,0,c.width,c.height);}}
   finally{loading=false;$("run").disabled=false;}
 }
 $("run").onclick=load;

@@ -11,4 +11,4 @@
 | 5 | improve long-range tracking and power; compare against independent reference | measured sensitivity/false detections/latency by scenario |
 | 6 | assess Wahoo integration and custom PCB | profile interoperability, legal/regulatory reviews and validated hardware |
 
-First session with Codex: extract, run native or Docker baseline, initialize Git, then add a versioned capture/replay schema and one golden fixture. Keep C++ engine portable; avoid prematurely choosing a board or a radio. Never substitute passing synthetic tests for roadworthiness.
+Phase 1C is implemented in the virtual lab. The verification report records the synthetic comparison and the cost of retaining higher warnings near a threshold. Phase 2 has begun with a [manufacturer-documentation comparison](radar-candidates.md). Candidate selection and bench verification remain open.

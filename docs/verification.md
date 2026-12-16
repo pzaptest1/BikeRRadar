@@ -1,3 +1,26 @@
+# Phase 1C fault recovery and warning metrics — 16 December 2026
+
+Native `make test` and `docker compose run --rm lab make test` after `docker compose build --pull=false` each passed 43 C++ assertions and 29 Python tests. The regression replays a healthy capture at 100 ms after a faulted capture at 200 ms. The receiver stays in fault for replays captured at 100 or 200 ms and accepts a valid capture at 201 ms.
+
+On the boundary replay below, time above ideal was 7.4 s instantaneous and 13.2 s tracked. Both spent 0.3 s below ideal and warned on the single qualifying approach. The dropout replay recorded 4.0 s unavailable in both modes. With all detections suppressed on the single-vehicle replay, both modes counted one qualifying approach and one unwarned approach.
+
+# Phase 1C verification — 16 December 2026
+
+Native `make test` passed with 43 C++ assertions and 27 Python tests. Rebuilt the Docker image with `docker compose build --pull=false` and ran `docker compose run --rm lab make test`. The same suites passed in the rebuilt image. The suites include the original v1 golden capture, tracker and geometry regressions, all eight scenarios and loopback HTTP tests.
+
+A local headless Chrome smoke test selected both new scenarios, scrubbed all 201 boundary samples, observed differing instantaneous and tracked states, found vehicle #3 in the clutter measurement table and confirmed the visible stale fault during dropout. Visual layout and real hardware remain unverified.
+
+The table uses seed 7, measurement noise enabled, a 150 m cutoff, 100 ms cadence and 201 samples. Each row compares the two C++ modes on identical measurements. The reference is instantaneous C++ assessment of ideal in-range truth at the time of display. State disagreements include unavailable samples. A change counts any transition between adjacent displayed states.
+
+| Scenario | State changes, instant / tracked | Samples disagreeing with reference, instant / tracked | Tracked fault samples |
+|---|---:|---:|---:|
+| Near-threshold approach | 80 / 29 | 77 / 135 | 0 |
+| Bicycle weave and roadside clutter | 4 / 4 | 1 / 1 | 0 |
+| Multiple vehicles | 7 / 7 | 2 / 2 | 0 |
+| Radar frame dropout | 7 / 7 | 40 / 40 | 40 |
+
+The 0.4 s release margin reduced flicker on the boundary trajectory and sustained higher warnings longer. On that dataset both modes disagreed with the reference priority ID on six samples. The margin is an experimental choice. Truth labels describe the synthetic assessment rules and provide no real-world safety validation.
+
 # Phase 1B verification — 15 December 2026
 
 Verified in the current macOS workspace:

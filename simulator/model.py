@@ -14,6 +14,9 @@ SCENARIOS = {
     "single": ("Single overtake", 30, [Vehicle(1, 170, 90)]),
     "multiple": ("Multiple vehicles", 30, [Vehicle(1, 100, 65), Vehicle(2, 175, 100), Vehicle(3, 240, 85)]),
     "matching": ("Matching speed / receding", 30, [Vehicle(1, 45, 30), Vehicle(2, 65, 20)]),
+    "clutter": ("Moving bicycle and roadside clutter", 30,
+                [Vehicle(1, 12, 0, 3), Vehicle(2, 45, 0, -4), Vehicle(3, 120, 72)]),
+    "boundary": ("Approach near the high-warning threshold", 30, [Vehicle(1, 80, 0, 0)]),
     "empty": ("No targets", 30, []),
     "dropout": ("Radar frame dropout", 30, [Vehicle(1, 180, 80)]),
     "unhealthy": ("Radar self-reported fault", 30, [Vehicle(1, 150, 75)]),
@@ -39,14 +42,32 @@ def generate(scenario="single", range_m=150, seed=7, duration_s=20, dt_ms=100, n
     pending = []
     for ms in range(0, int(duration_s*1000)+1, dt_ms):
         truth, observed = [], []
+        seconds = ms / 1000
+        bike_x = bike_kmh / 3.6 * seconds
+        bike_y = bike_vy = 0.0
+        bike_vx = bike_kmh / 3.6
+        if scenario == "clutter":
+            # Integrated forward speed and lateral weave in world coordinates.
+            bike_x += 4 * (1 - math.cos(seconds / 2))
+            bike_vx += 2 * math.sin(seconds / 2)
+            bike_y = 1.5 * math.sin(seconds)
+            bike_vy = 1.5 * math.cos(seconds)
+        bike_speed = math.hypot(bike_vx, bike_vy)
         for v in vehicles:
-            speed=(v.speed_kmh-bike_kmh)/3.6
-            gap=v.initial_gap_m-speed*ms/1000
+            vehicle_vx = v.speed_kmh / 3.6
+            behind = v.initial_gap_m + bike_x - vehicle_vx * seconds
+            side = v.lateral_m - bike_y
+            if scenario == "boundary":
+                # Analytic trajectory with nearly constant four-second urgency.
+                behind = v.initial_gap_m * math.exp(-seconds / 4.01)
+                vehicle_vx = bike_vx + behind / 4.01
+            gap = (behind * bike_vx - side * bike_vy) / bike_speed
+            lateral = (behind * bike_vy + side * bike_vx) / bike_speed
             if gap <= 0:
-                continue  # idealized rear-only field of view
-            slant=math.hypot(gap,v.lateral_m)
-            radial=speed*gap/slant
-            truth.append(dict(id=v.id,gap_m=gap,lateral_m=v.lateral_m,range_m=slant,closing_mps=radial))
+                continue  # rear half-plane relative to instantaneous bicycle heading
+            slant = math.hypot(behind, side)
+            radial = ((vehicle_vx - bike_vx) * behind + bike_vy * side) / slant
+            truth.append(dict(id=v.id,gap_m=gap,lateral_m=lateral,range_m=slant,closing_mps=radial))
             if slant <= range_m and (not miss_probability or rng.random() >= miss_probability):
                 measured=max(0.01,slant+(rng.gauss(0,0.25) if noise else 0))
                 closing=radial+(rng.gauss(0,0.10) if noise else 0)
@@ -62,7 +83,7 @@ def generate(scenario="single", range_m=150, seed=7, duration_s=20, dt_ms=100, n
         for _,_,frame in sorted((item for item in pending if item[0]<=ms),key=lambda item:(item[0],item[1])):
             last=frame
         pending=[item for item in pending if item[0]>ms]
-        yield dict(now_ms=ms, bike_kmh=bike_kmh, truth=truth, frame=last, dropout=dropout)
+        yield dict(now_ms=ms, bike_kmh=bike_speed * 3.6, truth=truth, frame=last, dropout=dropout)
 
 def encode(sample):
     now=sample["now_ms"]

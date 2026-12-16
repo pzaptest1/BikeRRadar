@@ -32,5 +32,30 @@ int main() {
     f.targets[1]={2,std::numeric_limits<double>::quiet_NaN(),10}; CHECK(assess(&f,100).reason==Reason::invalid);
     f.count=max_targets+1; CHECK(assess(&f,100).reason==Reason::invalid);
     Config c; c.near_s=10; CHECK(assess(&f,100,c).reason==Reason::invalid);
+    for (const auto& edge : {std::pair<double, State>{2, State::imminent},
+                             {4, State::high}, {8, State::approaching}}) {
+        Tracker tracker;
+        Frame stream{0,true,1,{}};
+        stream.targets[0] = {1, edge.first, 1};
+        CHECK(tracker.update(&stream, 0).state == edge.second);
+        stream.captured_ms = 100;
+        stream.targets[0].range_m += 0.4;
+        CHECK(tracker.update(&stream, 100).state == edge.second);
+        stream.targets[0].range_m += 0.01;
+        CHECK(tracker.update(&stream, 101).reason == Reason::invalid);
+        stream.captured_ms = 102;
+        CHECK(tracker.update(&stream, 102).state < edge.second);
+        CHECK(tracker.update(&stream, 101).reason == Reason::invalid);
+    }
+    Tracker tracker;
+    Frame stream{0,true,1,{}};
+    stream.targets[0] = {1, 4, 1};
+    CHECK(tracker.update(&stream, 0).state == State::high);
+    stream.captured_ms = 501;
+    stream.targets[0].range_m = 4.1;
+    CHECK(tracker.update(&stream, 501).state == State::approaching);
+    CHECK(tracker.update(nullptr, 502).reason == Reason::no_frame);
+    stream.healthy = false;
+    CHECK(tracker.update(&stream, 503).reason == Reason::unhealthy);
     std::cout<<checks<<" engine assertions passed\n";
 }

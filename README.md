@@ -51,7 +51,7 @@ python3 -m simulator.run --scenario multiple --range 150 > multi.json
 python3 -m simulator.run --scenario dropout --range 25 --no-noise > fault.json
 ```
 
-Scenarios: single, multiple, matching, empty, dropout, unhealthy. Each produces 201 frames at 10 Hz over 20 simulation seconds. The range selector represents an **idealized detection cutoff**, not a demonstrated sensor capability. A fixed seed gives repeatable synthetic noise. The dashboard is a playback of C++ results, not a JavaScript implementation of assessment logic.
+Scenarios: single, multiple, matching, empty, dropout, unhealthy, clutter and boundary. Each produces 201 frames at 10 Hz over 20 simulation seconds. The range selector represents an **idealized detection cutoff**, not a demonstrated sensor capability. A fixed seed gives repeatable synthetic noise. The dashboard is a playback of C++ results, not a JavaScript implementation of assessment logic.
 
 Create an input-only capture and replay it through the C++ engine:
 
@@ -62,6 +62,19 @@ make benchmark
 ```
 
 The capture is versioned JSON containing synthetic truth, measured frames and generation parameters. Miss/false-detection probabilities and delivery timing are simulation controls, not measured sensor behavior. Replay output includes capture-time-aligned miss/false-warning counts and nearest-rank p50/p90/p95 warning metrics. The benchmark includes host process and protocol overhead; it is not an embedded timing guarantee.
+
+## Phase 1C experiments
+
+Choose **Near-threshold approach** in the dashboard to compare the tracked receiver with instantaneous measured and ideal synthetic states. **Bicycle weave and roadside clutter** models a moving bicycle, two fixed roadside objects and one overtaking vehicle.
+
+Print the comparison for the repeatable noisy threshold scenario with:
+
+```sh
+make all
+python3 -m simulator.run --scenario boundary | python3 -c 'import json, sys; print(json.load(sys.stdin)["metrics"]["comparison"])'
+```
+
+The comparison counts state changes, samples with a different state or priority ID from ideal truth, and fault samples over the whole replay. See [the verification report](docs/verification.md) for the measured stability/accuracy tradeoff.
 
 ## Git and Codex
 

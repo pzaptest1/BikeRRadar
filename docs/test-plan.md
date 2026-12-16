@@ -1,6 +1,6 @@
 # Test plan
 
-Run `make test` from repo root. C++ tests cover absence, healthy/no target, unhealthy, current/future/stale timestamps including exact 500 ms edge, 2/4/8 s thresholds, closing-speed minimum, negative speeds, competing target urgency, ties, duplicate IDs, range bounds, nonfinite values, excess targets, invalid config. Python tests exercise deterministic radar generation, geometry, range comparison, all six scenarios through native engine, start-up absence, dropout/recovery, unhealthy/recovery, receding and multi-track, versioned capture validation and round-trip replay, injected misses/false detections, delivery latency/jitter, percentile metrics, malformed CLI and deterministic fuzz inputs. HTTP smoke tests validate routes, headers, parameter bounds and fault injection.
+Run `make test` from repo root. C++ tests cover absence, healthy/no target, unhealthy, current/future/stale timestamps including exact 500 ms edge, 2/4/8 s thresholds, closing-speed minimum, negative speeds, competing target urgency, ties, duplicate IDs, range bounds, nonfinite values, excess targets, invalid config. Python tests exercise deterministic radar generation, geometry, range comparison, all eight scenarios through native engine, start-up absence, dropout/recovery, unhealthy/recovery, receding and multi-track, versioned capture validation and round-trip replay, injected misses/false detections, delivery latency/jitter, percentile metrics, malformed CLI and deterministic fuzz inputs. HTTP smoke tests validate routes, headers, parameter bounds and fault injection.
 
 Run `make benchmark` for the repeatable 201-frame host CLI baseline. It includes process launch and text/JSON conversion, so its timing is not a real-time guarantee or an isolated C++ assessor benchmark. CI runs tests on Python 3.12 and 3.14 and invokes a short benchmark smoke run.
 
@@ -13,3 +13,8 @@ Manual dashboard acceptance:
 6. Pause/reset/seek; export JSON and inspect fields. Ensure timeline and frame age agree.
 
 Future validation: sanitizers and coverage, coverage-guided parser fuzzing, packet loss and reordering, clock rollovers, false positives/negatives, accuracy against reference system, HIL, power, environmental and authorized controlled-course trials. Set acceptance thresholds using measured ground truth before trial. No public-road tests in this phase.
+
+
+Phase 1C regression tests exercise all three release boundaries, immediate escalation, ID reordering and priority, repeated and conflicting timestamps, faults, expiry and nonclosing targets. Geometry checks compare the numerically differentiated range of a stationary object with its modeled radial speed while the bicycle changes speed and direction. The seeded boundary experiment checks the change in warning transitions. The noise-free clutter experiment checks agreement with the instantaneous ideal reference. For a manual comparison select “Near-threshold approach” and scrub the tracked, instantaneous measured and ideal states.
+
+Fault recovery regressions cover unhealthy, invalid and malformed frames with old, equal and newer capture timestamps. Replay metrics tests cover concurrent targets, re-entry of a previously qualifying ID, nonuniform intervals, faults and an unwarned final sample.

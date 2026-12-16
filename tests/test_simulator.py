@@ -24,6 +24,34 @@ class Tests(unittest.TestCase):
         self.assertEqual(result["metrics"]["range_over_closing_estimate_s"]["p50"],8.0)
         self.assertEqual(replay_capture(capture),result)
 
+    def test_fault_recovery_requires_new_capture(self):
+        for bad in ("200 200 0 0", "200 200 1 1 0 12 2", "200 200 1 1 broken"):
+            with self.subTest(bad=bad):
+                records = ["100 100 1 0", bad, "250 100 1 0", "260 200 1 0",
+                           "270 201 1 1 1 10 10", "280 201 1 1 1 10 10"]
+                proc = subprocess.run(["./build/engine_cli", "--tracked"], input="\n".join(records),
+                                      capture_output=True, text=True, check=True)
+                self.assertEqual([json.loads(line)["state"] for line in proc.stdout.splitlines()],
+                                 ["NO_DETECTION", "FAULT", "FAULT", "FAULT", "IMMINENT", "IMMINENT"])
+
+    def test_approach_episodes_and_directional_duration(self):
+        capture = load_capture(Path(__file__).parent/"fixtures"/"golden_capture.json")
+        def target(id, closing):
+            return dict(id=id, range_m=20, closing_mps=closing, gap_m=20, lateral_m=0)
+        samples = []
+        for now, speeds, measured in [(0, [5, 2], 10), (80, [5, 2], 0),
+                                      (300, [-1, 2], None), (400, [5, 2], 0)]:
+            truth = [target(i, v) for i, v in enumerate(speeds, 1)]
+            targets = [dict(id=1,range_m=20,closing_mps=measured)] if measured else []
+            frame = dict(healthy=measured is not None, captured_ms=now, targets=targets)
+            samples.append(dict(now_ms=now, bike_kmh=30, truth=truth, frame=frame, dropout=False))
+        capture["samples"] = samples
+        for mode in ("instant", "tracked"):
+            m = replay_capture(capture)["metrics"]["comparison"][mode]
+            self.assertEqual((m["above_ideal_ms"], m["below_ideal_ms"], m["unavailable_ms"]),
+                             (80, 220, 100))
+            self.assertEqual((m["qualifying_approaches"], m["unwarned_approaches"]), (3, 2))
+
     def test_capture_rejects_unsupported_version(self):
         capture=load_capture(Path(__file__).parent/"fixtures"/"golden_capture.json")
         capture["schema_version"]=999
@@ -82,6 +110,41 @@ class Tests(unittest.TestCase):
 
     def test_reproducible(self):
         self.assertEqual(list(generate()),list(generate()))
+    def test_tracked_thresholds_and_fault_reset(self):
+        records = [
+            "0 0 1 2 1 40 10 2 85 10", "100 100 1 2 2 42 10 1 43 10",
+            "200 100 1 2 2 42 10 1 43 10", "300 300 1 1 1 44.01 10",
+            "400 400 1 1 1 20 10", "450 350 1 1 1 21 10",
+            "500 500 1 1 1 21 10", "600 600 1 1 1 10 -2",
+            "700 700 1 1 1 21 10", "1300 700 1 1 1 21 10",
+        ]
+        proc = subprocess.run(["./build/engine_cli", "--tracked"], input="\n".join(records),
+                              capture_output=True, text=True, check=True)
+        results = [json.loads(line) for line in proc.stdout.splitlines()]
+        self.assertEqual([(r["state"], r["target_id"]) for r in results], [
+            ("HIGH", 1), ("HIGH", 1), ("HIGH", 1), ("APPROACHING", 1),
+            ("IMMINENT", 1), ("FAULT", 0), ("HIGH", 1), ("NO_DETECTION", 0),
+            ("HIGH", 1), ("FAULT", 0)])
+
+    def test_motion_geometry(self):
+        samples = list(generate("clutter", noise=False))
+        initial = samples[0]["truth"][0]
+        self.assertLess(initial["closing_mps"], 0)
+        self.assertNotEqual(samples[0]["bike_kmh"], samples[20]["bike_kmh"])
+        before, middle, after = [s["truth"][0] for s in samples[9:12]]
+        self.assertAlmostEqual((before["range_m"] - after["range_m"]) / 0.2,
+                               middle["closing_mps"], places=2)
+        self.assertAlmostEqual(middle["range_m"] ** 2,
+                               middle["gap_m"] ** 2 + middle["lateral_m"] ** 2)
+        self.assertTrue(any(t["closing_mps"] > 0 for t in samples[0]["truth"]))
+
+    def test_boundary_comparison(self):
+        noisy = run("boundary", seed=7)["metrics"]["comparison"]
+        self.assertLess(noisy["tracked"]["state_changes"], noisy["instant"]["state_changes"])
+        clean = run("clutter", noise=False)["metrics"]["comparison"]
+        self.assertGreater(clean["compared_samples"], 0)
+        self.assertEqual(clean["instant"]["state_errors"], 0)
+
     def test_geometry(self):
         frames=list(generate("single",150,noise=False))
         self.assertEqual(frames[0]["frame"]["targets"],[])

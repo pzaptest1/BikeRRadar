@@ -10,17 +10,30 @@ from simulator.model import encode, SCENARIOS
 
 ROOT=Path(__file__).resolve().parents[1]
 
-def replay_capture(capture, binary=None):
-    validate_capture(capture)
-    samples=capture["samples"]
-    engine=Path(binary or os.environ.get("VELORADAR_ENGINE", str(ROOT/"build"/"engine_cli")))
-    proc=subprocess.run([str(engine)], input="\n".join(map(encode,samples))+"\n",
+def engine_results(engine, samples, mode=None):
+    proc=subprocess.run([str(engine)] + ([mode] if mode else []), input="\n".join(map(encode,samples))+"\n",
                         capture_output=True,text=True,check=True,timeout=10)
     results=[json.loads(line) for line in proc.stdout.splitlines()]
     if len(results)!=len(samples):
         raise RuntimeError("Engine output count mismatch")
-    replayed=[dict(sample,assessment=result) for sample,result in zip(samples,results)]
-    metadata=capture["metadata"]
+    return results
+
+
+def replay_capture(capture, binary=None):
+    validate_capture(capture)
+    samples = capture["samples"]
+    metadata = capture["metadata"]
+    engine = Path(binary or os.environ.get("VELORADAR_ENGINE", ROOT/"build"/"engine_cli"))
+    ideal = []
+    for sample in samples:
+        now = sample["now_ms"]
+        targets = [t for t in sample["truth"] if t["range_m"] <= metadata["range_m"]]
+        ideal.append(dict(now_ms=now, frame=dict(captured_ms=now, healthy=True, targets=targets)))
+    tracked = engine_results(engine, samples, "--tracked")
+    instant = engine_results(engine, samples)
+    reference = engine_results(engine, ideal, "--reference")
+    replayed = [dict(sample, assessment=a, instant_assessment=b, truth_assessment=c)
+                for sample, a, b, c in zip(samples, tracked, instant, reference)]
     return dict(schema="veloradar.replay",schema_version=1,**metadata,samples=replayed,
                 metrics=summarize(replayed,metadata["range_m"]))
 

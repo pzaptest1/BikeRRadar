@@ -1,6 +1,6 @@
 # Hardware assumptions and open questions
 
-Source of concept: supplied ESP32-C3 Wireless Bike Radar & Smart Tail Light v3 guide and the project review. No hardware procurement, primary datasheet review or measurement has been performed in this starter.
+Source of concept: supplied ESP32-C3 Wireless Bike Radar & Smart Tail Light v3 guide and the project review. The [Phase 2 candidate study](radar-candidates.md) updates the original assumptions below using manufacturer documentation. Hardware measurements remain open.
 
 | Candidate / topic | Unverified assumption | Evidence needed |
 |---|---|---|
@@ -15,3 +15,6 @@ Source of concept: supplied ESP32-C3 Wireless Bike Radar & Smart Tail Light v3 g
 | Road use | no compliance or performance established | applicable UK radio and lighting rules, controlled validation, risk review before public-road use |
 
 No pinout, schematic, price or order list is specified. Do not wire a battery directly based on this project. The simulator's range, noise, target capacity and sampling cadence are hypothetical. Real radar's data availability, measurement sign, timestamp, accuracy, clutter rejection and multiple-target capability remain unknown. All firmware and PCB work is deferred.
+
+
+Phase 1C assumes each synthetic detection has a stable ID while the object is visible. The model knows world positions and bicycle velocity to generate its observations. The assessed stream carries only ID, slant range and signed radial closing speed. Sensor-provided bearing, ID stability, cyclist heading measurements and the release margin all require independent evidence.
