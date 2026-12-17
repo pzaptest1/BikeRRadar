@@ -40,3 +40,5 @@ Not verified in this baseline:
 ## LD2451 offline reader · 17 December 2026
 
 Native `make test` passed with 43 engine assertions and 33 Python tests. The example CLI decoded the three published targets. The binary file CLI decoded consecutive packets and reported a truncated second packet at byte 27 with a nonzero exit. Once Docker Desktop was ready, `docker compose build lab` and `docker compose run --rm lab make test` both passed with 43 engine assertions and 33 Python tests, including the four LD2451 reader tests. Physical sensor output and live USB capture remain unverified.
+
+The USB capture command was subsequently tested with a pseudo-terminal. All 256 byte values were preserved, and retrying with the same output path preserved the existing file. Native `make test` and `docker compose run --rm lab make test` after rebuilding the image both passed with 43 C++ assertions and 34 Python tests. A physical adapter and radar are still needed for bench verification.

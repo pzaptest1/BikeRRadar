@@ -6,9 +6,29 @@
 
 **Resume on arrival.** Check the fitted headers, adapter labels and leads before applying power. Start with the stationary radar powered through the kit’s USB adapter and view its reports over Bluetooth in HLKRadarTool. Record what the app shows as one target approaches, recedes and leaves view. This first observation uses the radar’s factory firmware. The ESP32 can stay boxed until the UART capture experiment. [Hi-Link user manual](https://make.net.za/wp-content/datasheets/HLK%20LD2451%20User%20Manual%20v1.0.pdf#page=7)
 
+### Next bench step — record one minute on the Mac
+
+Unplug the USB adapter before attaching the jumpers. Match the printed labels on the fitted pins. Confirm that the adapter supplies 5 V and its RX input accepts the radar’s 3.3 V serial signal. If the two power wires are already fitted for the phone test, add just the third wire. TX sends the radar readings and RX receives them.
+
+```text
+LD2451 radar (large board)        USB adapter (small board)
+VIN  ◄────────── power ────────── 5V
+GND  ──────────────────────────── GND
+ TX  ────────── readings ───────► RX     USB plug → Mac
+ RX  (leave empty)
+```
+
+Run `ls /dev/cu.*` on the Mac before and after plugging in the adapter. From the project folder, substitute the newly appeared port name in this command.
+
+```sh
+python3 -m simulator.record_ld2451 /dev/cu.YOUR-ADAPTER
+```
+
+Leave the radar stationary and connected for the full 60 seconds. The recorder prints the file path and byte count. Zero bytes means the Mac received no data. A zero-target observation requires a complete, decoded radar report.
+
 **Software checkpoint.** Run `python3 -m simulator.ld2451 --example` from the repository root. The published packet decodes to 40 m approaching, 30 m receding and 95 m approaching. The offline reader also accepts aligned binary recordings. Native and Docker suites passed with 43 C++ assertions and 33 Python tests. [Verification record](verification.md)
 
-**Next software task.** Add USB serial capture on the laptop. Record raw bytes and monotonic host receipt times locally. For the first bench run, observe one quiet minute, then disconnect the adapter. Check whether the powered radar actually sends zero-target reports and whether the recorder distinguishes them from silence or disconnection. Replay an aligned recording with `python3 -m simulator.ld2451 --file /path/to/reports.bin`. Keep capture logs out of Git. Integration with the simulator dashboard remains pending.
+**Next software task.** Try the raw USB recorder on the laptop using the command in the [bench reader guide](../README.md#ld2451-bench-reader). Adding monotonic host receipt times remains pending. For the first bench run, observe one quiet minute, then disconnect the adapter. Check whether the powered radar actually sends zero-target reports and whether the recorder distinguishes them from silence or disconnection. Replay an aligned recording with `python3 -m simulator.ld2451 --file /path/to/reports.bin`. Keep capture logs out of Git. Integration with the simulator dashboard remains pending.
 
 No hardware measurements have been taken. Bicycle-mounted range and tracking performance remain open.
 

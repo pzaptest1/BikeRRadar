@@ -73,7 +73,15 @@ python3 -m simulator.ld2451 --example
 
 For an existing binary recording, run `python3 -m simulator.ld2451 --file /path/to/reports.bin`. Start the file at a target report header. Each complete report produces one JSON line with the radar’s approach alarm, target angles, ranges, directions, signed closing speeds in m/s and raw SNR values. The reader stops with an error on an empty file, malformed report or truncated final packet. A complete zero-target report produces an empty target list.
 
-The published packet is a documentation example. Its records have no persistent target ID or acquisition timestamp. Live USB capture and assessment of hardware reports are future bench steps. [Hi-Link serial protocol v1.03, tables 8–9](https://make.net.za/wp-content/datasheets/HLK%20LD2451%20Serial%20Communication%20Protocol%20v1.03.pdf#page=9)
+The published packet is a documentation example. Its records have no persistent target ID or acquisition timestamp. Physical radar measurements and assessment of hardware reports remain unverified. [Hi-Link serial protocol v1.03, tables 8–9](https://make.net.za/wp-content/datasheets/HLK%20LD2451%20Serial%20Communication%20Protocol%20v1.03.pdf#page=9)
+
+To record one minute on your Mac, run `ls /dev/cu.*` before and after plugging in the USB adapter. Substitute the new port name below and run the command on the host.
+
+```sh
+python3 -m simulator.record_ld2451 /dev/cu.YOUR-ADAPTER
+```
+
+The recorder uses 115200 baud and prints the temporary binary file path and byte count. Use `--output PATH` to keep the bytes at a new path outside the repository. A zero-byte file means no bytes were received. A timed capture can start or end mid-report and may need alignment before offline decoding. Host receipt timestamps are a future step.
 
 ## Phase 1C experiments
 
