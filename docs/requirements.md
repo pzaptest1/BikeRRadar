@@ -42,6 +42,10 @@ The table defines instantaneous severity and the entry thresholds for tracked se
 
 Capture schema `veloradar.capture` version 1 records synthetic truth, measured frames, monotonic sample times and the parameters used to generate them. Miss probability applies per in-range truth target; false-detection probability applies per generated frame. Latency and bounded jitter delay frame delivery while preserving capture timestamps. These are controllable simulation perturbations, not measured sensor distributions. Warning-delay percentiles compare first in-range truth with the first C++ assessment for that track. Range/closing percentiles remain urgency estimates, not collision-time predictions.
 
+## Offline bench reader
+
+The offline bench reader accepts aligned LD2451 v1.03 target report bytes and emits decoded measurements. Empty or malformed input must surface as an error. Persistent identity, acquisition time and health require independent evidence before these reports can feed tracked assessment.
+
 ## Future objectives (not acceptance for v0.1.0)
 
 - Evaluate reliable moving-platform vehicle detection at 100–150 m; characterize latency, false negatives and clutter by scenario.

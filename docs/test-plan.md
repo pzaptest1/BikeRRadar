@@ -18,3 +18,7 @@ Future validation: sanitizers and coverage, coverage-guided parser fuzzing, pack
 Phase 1C regression tests exercise all three release boundaries, immediate escalation, ID reordering and priority, repeated and conflicting timestamps, faults, expiry and nonclosing targets. Geometry checks compare the numerically differentiated range of a stationary object with its modeled radial speed while the bicycle changes speed and direction. The seeded boundary experiment checks the change in warning transitions. The noise-free clutter experiment checks agreement with the instantaneous ideal reference. For a manual comparison select “Near-threshold approach” and scrub the tracked, instantaneous measured and ideal states.
 
 Fault recovery regressions cover unhealthy, invalid and malformed frames with old, equal and newer capture timestamps. Replay metrics tests cover concurrent targets, re-entry of a previously qualifying ID, nonuniform intervals, faults and an unwarned final sample.
+
+## LD2451 offline reader checks
+
+Run `python3 -m unittest discover -s tests -p test_ld2451.py -v` for the published three-target vector, signed speed and angle conversion, wire limits, short reads, adjacent reports, zero targets, empty input, truncation and malformed frames. Hardware timing, physical range and target identity need separate evidence.

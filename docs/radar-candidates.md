@@ -1,6 +1,16 @@
 # Phase 2 radar candidate study
 
-**Current home experiment.** OEM evaluation is parked. The first bench question is what a hobby module reports as one target moves closer, moves away and leaves view. The C4001 SEN0609 below is a possible learning board. Record its raw UART reports alongside the observed motion before deciding how to interpret them in software. A short-range, single-target experiment is sufficient for this step. Hardware selection and longer-range evaluation remain open.
+## Home experiment checkpoint · 17 December 2026
+
+**Awaiting delivery.** The owner confirmed ordering the devices from eBay. The selections discussed were the Hi-Link LD2451 radar test kit (radar, USB-to-serial adapter and push-on leads) and the ESP32-S3 N16R8 board with the “Type-C Soldered Pin” option. Exact order variants and kit contents still need confirmation on arrival. The ANT+ board is deferred. [Radar listing](https://www.ebay.co.uk/itm/305682194068) · [ESP32 listing](https://www.ebay.co.uk/itm/205292415746)
+
+**Resume on arrival.** Check the fitted headers, adapter labels and leads before applying power. Start with the stationary radar powered through the kit’s USB adapter and view its reports over Bluetooth in HLKRadarTool. Record what the app shows as one target approaches, recedes and leaves view. This first observation uses the radar’s factory firmware. The ESP32 can stay boxed until the UART capture experiment. [Hi-Link user manual](https://make.net.za/wp-content/datasheets/HLK%20LD2451%20User%20Manual%20v1.0.pdf#page=7)
+
+**Software checkpoint.** Run `python3 -m simulator.ld2451 --example` from the repository root. The published packet decodes to 40 m approaching, 30 m receding and 95 m approaching. The offline reader also accepts aligned binary recordings. Native and Docker suites passed with 43 C++ assertions and 33 Python tests. [Verification record](verification.md)
+
+**Next software task.** Add USB serial capture on the laptop. Record raw bytes and monotonic host receipt times locally. For the first bench run, observe one quiet minute, then disconnect the adapter. Check whether the powered radar actually sends zero-target reports and whether the recorder distinguishes them from silence or disconnection. Replay an aligned recording with `python3 -m simulator.ld2451 --file /path/to/reports.bin`. Keep capture logs out of Git. Integration with the simulator dashboard remains pending.
+
+No hardware measurements have been taken. Bicycle-mounted range and tracking performance remain open.
 
 Research scope is a rear-facing, moving bicycle and a prospective 100–150 m vehicle-detection range. These are manufacturer reference configurations. VeloRadar has measured none of them.
 

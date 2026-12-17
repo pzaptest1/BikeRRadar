@@ -63,6 +63,18 @@ make benchmark
 
 The capture is versioned JSON containing synthetic truth, measured frames and generation parameters. Miss/false-detection probabilities and delivery timing are simulation controls, not measured sensor behavior. Replay output includes capture-time-aligned miss/false-warning counts and nearest-rank p50/p90/p95 warning metrics. The benchmark includes host process and protocol overhead; it is not an embedded timing guarantee.
 
+## LD2451 bench reader
+
+Run the offline reader against Hi-Link’s three-target example. It works with Python alone.
+
+```sh
+python3 -m simulator.ld2451 --example
+```
+
+For an existing binary recording, run `python3 -m simulator.ld2451 --file /path/to/reports.bin`. Start the file at a target report header. Each complete report produces one JSON line with the radar’s approach alarm, target angles, ranges, directions, signed closing speeds in m/s and raw SNR values. The reader stops with an error on an empty file, malformed report or truncated final packet. A complete zero-target report produces an empty target list.
+
+The published packet is a documentation example. Its records have no persistent target ID or acquisition timestamp. Live USB capture and assessment of hardware reports are future bench steps. [Hi-Link serial protocol v1.03, tables 8–9](https://make.net.za/wp-content/datasheets/HLK%20LD2451%20Serial%20Communication%20Protocol%20v1.03.pdf#page=9)
+
 ## Phase 1C experiments
 
 Choose **Near-threshold approach** in the dashboard to compare the tracked receiver with instantaneous measured and ideal synthetic states. **Bicycle weave and roadside clutter** models a moving bicycle, two fixed roadside objects and one overtaking vehicle.

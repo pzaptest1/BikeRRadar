@@ -36,3 +36,7 @@ Not verified in this baseline:
 - JavaScript syntax: `node --check web/app.js` could not run because Node.js is not installed in this environment.
 - The GitHub Actions matrix (configured for Python 3.12 and 3.14) has not been dispatched from this workspace; CMake and full browser-rendered UI interaction/layout also remain unverified.
 - Any real radar characteristics, physical system, RF/lighting regulatory compliance, weather resistance, battery endurance, or Wahoo compatibility.
+
+## LD2451 offline reader · 17 December 2026
+
+Native `make test` passed with 43 engine assertions and 33 Python tests. The example CLI decoded the three published targets. The binary file CLI decoded consecutive packets and reported a truncated second packet at byte 27 with a nonzero exit. Once Docker Desktop was ready, `docker compose build lab` and `docker compose run --rm lab make test` both passed with 43 engine assertions and 33 Python tests, including the four LD2451 reader tests. Physical sensor output and live USB capture remain unverified.
