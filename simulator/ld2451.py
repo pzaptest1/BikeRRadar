@@ -5,6 +5,7 @@ import json
 
 HEADER = bytes.fromhex("f4 f3 f2 f1")
 TAIL = bytes.fromhex("f8 f7 f6 f5")
+APPROACH_BYTE = {"published": 0, "local-bench": 1}
 EXAMPLE = bytes.fromhex(
     "f4 f3 f2 f1 11 00 03 01 "
     "8a 28 00 3c 15 8a 1e 01 3c 0f 76 5f 00 3c 0f f8 f7 f6 f5"
@@ -21,8 +22,9 @@ def read_exact(stream, size):
     return data
 
 
-def read_reports(stream):
+def read_reports(stream, direction_map="published"):
     """Yield complete reports, stopping at the first missing or invalid record."""
+    approach_byte = APPROACH_BYTE[direction_map]
     offset = 0
     while True:
         first = stream.read(1)
@@ -44,11 +46,13 @@ def read_reports(stream):
                 angle, distance, direction, speed, snr = read_exact(stream, 5)
                 if distance > 100 or speed > 120 or direction not in (0, 1):
                     raise ValueError(f"invalid measurement in target {index + 1}")
+                approaching = direction == approach_byte
                 targets.append({
                     "angle_deg": angle - 128,
                     "range_m": distance,
-                    "direction": "receding" if direction else "approaching",
-                    "closing_mps": (-speed if direction else speed) / 3.6,
+                    "direction_raw": direction,
+                    "direction": "approaching" if approaching else "receding",
+                    "closing_mps": (speed if approaching else -speed) / 3.6,
                     "snr": snr,
                 })
             if read_exact(stream, 4) != TAIL:

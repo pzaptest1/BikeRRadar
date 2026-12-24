@@ -54,3 +54,11 @@ The offline bench reader accepts aligned LD2451 v1.03 target report bytes and em
 - Target 10–15 h rear runtime subject to measured energy budget; consider endurance riding.
 - Evaluate Wahoo ELEMNT ROAM v3 interoperability later; no ANT+ or BLE profile selected.
 - Appropriately validated enclosure, radio, power, lighting and controlled-track acceptance before any road trial.
+
+Bench recording preserves raw bytes and host-monotonic read times, with optional
+walking prompts. Bench replay must account for every byte, including partial
+frames and malformed input. Keep undocumented zero-length packets visible.
+
+For the project’s bench unit, interpret direction byte 01 as positive closing
+and 00 as receding. Preserve the raw byte alongside the interpretation. Retain
+the published convention for the reference reader and as a bench CLI option.

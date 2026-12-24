@@ -126,3 +126,35 @@ The ZIP contains no .git directory; initialize locally. VS Code tasks are provid
 | AGENTS.md | Instructions for future Codex sessions |
 
 See docs/verification.md for the actual delivery checks. No license is assigned; decide before public distribution.
+
+### Live LD2451 bench monitor and walking test
+
+From the project root on the Mac, substitute the adapter shown by `ls /dev/cu.*`:
+
+```sh
+python3 -m simulator.record_ld2451 /dev/cu.usbserial-14540 --walk --output "$HOME/Desktop/veloradar-walk-$(date +%Y%m%d-%H%M%S).bin"
+```
+
+The 60-second test shows range, reported direction, speed and time since the last
+complete packet. Start beside the laptop with the stationary radar facing along
+your path. At 5 seconds walk away, at 15 seconds pause, at 25 seconds return,
+and at 35 seconds stay by the laptop. These are scheduled prompts, so a plain
+`--live` run is also available for unscripted observations.
+
+Replay with `python3 -m simulator.ld2451_bench "/path/to/capture.bin"`.
+Keep the adjacent `.bin.jsonl` with the raw file. It records elapsed monotonic
+milliseconds at host read completion, byte spans and displayed prompts. Packets
+completed by the same read share a host receipt time. Sensor acquisition times
+and actual movement times are unknown. Older raw captures replay in byte order
+with unknown timing. Replay counts malformed/unframed bytes and labels zero-length
+packets separately. A quiet serial link, a zero-length packet and a decoded
+zero-target report are distinct observations.
+
+The live monitor and bench replay default to `local-bench` for the project’s
+tested LD2451. On this unit, raw direction 0x01 means approaching (positive
+closing m/s) and 0x00 means receding (negative closing m/s). Both tools show
+the selected mapping and each target’s raw direction byte. For another unit
+using the manufacturer’s convention, pass `--direction-map published`.
+New journals record the selected mapping; replay uses it unless overridden.
+Raw files and older journals carry no unit identity and default to the local
+bench mapping. The aligned reader and its protocol example use the published mapping.

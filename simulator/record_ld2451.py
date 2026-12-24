@@ -1,5 +1,6 @@
 """Record raw LD2451 serial bytes on macOS or Linux."""
 import argparse
+import json
 import os
 from pathlib import Path
 import select
@@ -9,13 +10,77 @@ import termios
 import time
 import tty
 
+from .ld2451 import APPROACH_BYTE
+from .ld2451_bench import LOCAL_MAP, StreamDecoder, show
+
+
+# Seconds after recording starts. Markers describe instructions, not observed motion.
+WALK = [(0, "Ready: walk away in 5 seconds"), (5, "Walk away"),
+        (15, "Pause at the far end"), (25, "Return toward the radar"),
+        (35, "Stay by the laptop")]
+
+
+def record(radar, capture, journal, seconds, live, walk, direction_map=LOCAL_MAP):
+    decoder = StreamDecoder(direction_map)
+    prompts = iter(WALK if walk else ())
+    prompt = next(prompts, None)
+    start = time.monotonic()
+    deadline = start + seconds
+    status_due = start + 1
+    last_packet = None
+
+    def log(ms, kind, **fields):
+        journal.write(json.dumps(dict(ms=ms, kind=kind, **fields)) + "\n")
+
+    log(0, "direction-map", name=direction_map)
+    print(f"Recording {seconds} seconds to {capture.name} (direction mapping: {direction_map})", flush=True)
+    while (now := time.monotonic()) < deadline:
+        elapsed_ms = int((now - start) * 1000)
+        if prompt and now >= start + prompt[0]:
+            print(f"{elapsed_ms / 1000:6.2f}s  {prompt[1]}", flush=True)
+            log(elapsed_ms, "prompt", text=prompt[1])
+            prompt = next(prompts, None)
+        if live and now >= status_due:
+            age = "waiting for first complete packet" if last_packet is None else (
+                f"{now - last_packet:.1f} s since last complete packet")
+            print(f"Link: {age}", flush=True)
+            status_due = now + 1
+        wake = min(deadline, status_due if live else deadline,
+                   start + prompt[0] if prompt else deadline)
+        if not select.select([radar], [], [], max(0, wake - time.monotonic()))[0]:
+            continue
+        data = os.read(radar.fileno(), 4096)
+        received = time.monotonic()
+        if not data:
+            raise OSError("serial port disconnected")
+        ms = int((received - start) * 1000)
+        offset = capture.tell()
+        capture.write(data)
+        log(ms, "read", offset=offset, bytes=len(data))
+        if live:
+            for event in decoder.feed(data):
+                show(event, ms)
+                if event["kind"] != "invalid":
+                    last_packet = received
+    if live:
+        for event in decoder.feed(b"", final=True):
+            show(event, None)
+    log(int((time.monotonic() - start) * 1000), "end")
+    print(f"Saved {capture.tell()} bytes to {capture.name}")
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("port", help="USB serial device path")
     parser.add_argument("--seconds", type=int, default=60, help="capture duration (default 60)")
     parser.add_argument("--output", type=Path, help="new output file (default: a temporary file)")
+    parser.add_argument("--live", action="store_true", help="display measurements and packet age")
+    parser.add_argument("--walk", action="store_true", help="display timed away/pause/return prompts")
+    parser.add_argument("--direction-map", choices=APPROACH_BYTE, default=LOCAL_MAP,
+                        help="direction mapping for this unit (default: local-bench)")
     args = parser.parse_args()
+    if args.walk and args.seconds < 36:
+        parser.error("--walk needs at least 36 seconds")
     if args.seconds < 1:
         parser.error("--seconds must be positive")
 
@@ -30,16 +95,9 @@ def main():
             termios.tcsetattr(radar, termios.TCSANOW, settings)
             with (args.output.open("xb") if args.output else tempfile.NamedTemporaryFile(
                     prefix="veloradar-", suffix=".bin", delete=False)) as capture:
-                print(f"Recording {args.seconds} seconds to {capture.name}", flush=True)
-                deadline = time.monotonic() + args.seconds
-                while (remaining := deadline - time.monotonic()) > 0:
-                    if not select.select([radar], [], [], remaining)[0]:
-                        break
-                    data = os.read(radar.fileno(), 4096)
-                    if not data:
-                        raise OSError("serial port closed early")
-                    capture.write(data)
-                print(f"Saved {capture.tell()} bytes to {capture.name}")
+                with open(str(capture.name) + ".jsonl", "x") as journal:
+                    record(radar, capture, journal, args.seconds, args.live or args.walk,
+                           args.walk, args.direction_map)
         finally:
             termios.tcsetattr(radar, termios.TCSANOW, previous)
 

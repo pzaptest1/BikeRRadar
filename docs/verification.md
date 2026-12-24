@@ -42,3 +42,17 @@ Not verified in this baseline:
 Native `make test` passed with 43 engine assertions and 33 Python tests. The example CLI decoded the three published targets. The binary file CLI decoded consecutive packets and reported a truncated second packet at byte 27 with a nonzero exit. Once Docker Desktop was ready, `docker compose build lab` and `docker compose run --rm lab make test` both passed with 43 engine assertions and 33 Python tests, including the four LD2451 reader tests. Physical sensor output and live USB capture remain unverified.
 
 The USB capture command was subsequently tested with a pseudo-terminal. All 256 byte values were preserved, and retrying with the same output path preserved the existing file. Native `make test` and `docker compose run --rm lab make test` after rebuilding the image both passed with 43 C++ assertions and 34 Python tests. A physical adapter and radar are still needed for bench verification.
+
+## LD2451 live bench checkpoint · 24 December 2026
+
+The Mac received serial reports from the stationary radar through its USB
+adapter. With both directions enabled, the helper-confirmed outward walk yielded
+29 reports with direction byte 0x00 and increasing range (2–6 m). The return
+leg yielded 34 reports with 0x01 and decreasing range. The separate approach
+capture yielded 48 reports with 0x01. Replay verified the local mapping and
+signed closing speeds against both captures. Raw capture files stay local.
+
+Native `make test` and `docker compose run --build --rm lab make test` each
+passed 43 C++ assertions and 37 Python tests. Timing reflects host receipt.
+The meaning of zero-length packets, sensor acquisition time, physical speed
+accuracy and applicability of this direction mapping to other units remain open.

@@ -1,5 +1,22 @@
 # Phase 2 radar candidate study
 
+## Live bench checkpoint
+
+**24 December bench update.** The LD2451 kit is connected to the Mac through
+its USB serial adapter. A 60-second away/return capture yielded 61 single-target
+reports, 30 packets with zero payload length and 33 unframed bytes. Reported
+range fell from 5 m to 2 m while the direction byte remained 01 (receding
+according to protocol v1.03). A subsequent helper-confirmed outward and return walk with both directions
+enabled yielded 29 outward reports (00, 2 to 6 m), then 34 return reports
+(01, decreasing to 2 m). Three later reports at 2 m carried 00 without a
+confirmed movement label. The bench monitor uses this unit’s observed mapping;
+the firmware version and applicability to other units remain unverified.
+
+Use the [live bench monitor and walking test](../README.md#live-ld2451-bench-monitor-and-walking-test)
+to collect host receipt times and prompt markers. The older raw capture can be
+replayed without timing. Physical movement, firmware settings and target identity
+remain independent checks.
+
 ## Home experiment checkpoint · 17 December 2026
 
 **Awaiting delivery.** The owner confirmed ordering the devices from eBay. The selections discussed were the Hi-Link LD2451 radar test kit (radar, USB-to-serial adapter and push-on leads) and the ESP32-S3 N16R8 board with the “Type-C Soldered Pin” option. Exact order variants and kit contents still need confirmation on arrival. The ANT+ board is deferred. [Radar listing](https://www.ebay.co.uk/itm/305682194068) · [ESP32 listing](https://www.ebay.co.uk/itm/205292415746)

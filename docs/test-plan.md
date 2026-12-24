@@ -22,3 +22,15 @@ Fault recovery regressions cover unhealthy, invalid and malformed frames with ol
 ## LD2451 offline reader checks
 
 Run `python3 -m unittest discover -s tests -p test_ld2451.py -v` for the published three-target vector, signed speed and angle conversion, wire limits, short reads, adjacent reports, zero targets, empty input, truncation and malformed frames. Hardware timing, physical range and target identity need separate evidence.
+
+For the USB bench monitor, test fragmented headers, malformed lengths, malformed
+targets, leading/trailing bytes and recovery to the next valid report. Replay
+both raw-only and timestamped captures. The 24 December away/return baseline
+contains 1,370 bytes: 61 single-target reports, 30 zero-length packets and 33
+unframed bytes. Direction agreement with physical motion remains unverified.
+
+Direction regression on the 24 December both-direction walk: the first 29 target
+reports (2–6 m outward) must decode as receding; the next 34 (return to 2 m)
+as approaching. The earlier approach-only capture has 48 approaching reports.
+Use the local bench mapping for these recordings; use the published convention
+for the manual’s three-target example.
