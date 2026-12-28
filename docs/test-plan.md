@@ -34,3 +34,27 @@ reports (2–6 m outward) must decode as receding; the next 34 (return to 2 m)
 as approaching. The earlier approach-only capture has 48 approaching reports.
 Use the local bench mapping for these recordings; use the published convention
 for the manual’s three-target example.
+
+The offline LD2451 walk preset uses the three timestamped target-bearing bench
+runs from 24 December. For each run, take differences of host receipt times for
+consecutive target reports, breaking the sequence at non-target events. The
+walk, approach and both-directions runs yielded 32, 46 and 63 intervals,
+respectively, each with a median of 140 ms. The HTTP regression checks that
+preset spacing, signed speed quantization and whole-metre observations reach
+the native-engine replay path.
+
+For the Mac bench display, replay a journalled walk, pause during a gap longer
+than 500 ms and check that the stale state clears plotted targets. Step through
+co-timed packets individually. Replay a raw-only file and check that only packet
+stepping is available. With USB connected, run the dashboard recorder, compare
+range and direction during an away/return walk, then replay the saved pair.
+
+For the ESP32-S3 serial replay build, require a host timing journal and preserve
+invalid and zero-length events at the recorded times. Build the image for
+esp32s3. A later board check should compare the serial events with the timed Mac
+replay, including the final end event and both directions of travel.
+
+Run the BLE receiver with --verify using the both-direction walk. Check the
+ordered event payloads, stale warning during the 17.870–19.404 s gap, receiver
+initiated disconnect while displaying a target, and fresh measurements after
+resubscription. Measure fault timing at the Mac receiver.

@@ -9,6 +9,9 @@ import tempfile
 import termios
 import time
 import tty
+from threading import Thread
+
+from .bench_view import LiveView, dashboard
 
 from .ld2451 import APPROACH_BYTE
 from .ld2451_bench import LOCAL_MAP, StreamDecoder, show
@@ -20,7 +23,7 @@ WALK = [(0, "Ready: walk away in 5 seconds"), (5, "Walk away"),
         (35, "Stay by the laptop")]
 
 
-def record(radar, capture, journal, seconds, live, walk, direction_map=LOCAL_MAP):
+def record(radar, capture, journal, seconds, live, walk, direction_map=LOCAL_MAP, view=None):
     decoder = StreamDecoder(direction_map)
     prompts = iter(WALK if walk else ())
     prompt = next(prompts, None)
@@ -57,9 +60,12 @@ def record(radar, capture, journal, seconds, live, walk, direction_map=LOCAL_MAP
         offset = capture.tell()
         capture.write(data)
         log(ms, "read", offset=offset, bytes=len(data))
-        if live:
+        if live or view:
             for event in decoder.feed(data):
-                show(event, ms)
+                if view:
+                    view.update(event, ms)
+                if live:
+                    show(event, ms)
                 if event["kind"] != "invalid":
                     last_packet = received
     if live:
@@ -71,9 +77,11 @@ def record(radar, capture, journal, seconds, live, walk, direction_map=LOCAL_MAP
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("port", help="USB serial device path")
+    parser.add_argument("port_device", metavar="port", help="USB serial device path")
     parser.add_argument("--seconds", type=int, default=60, help="capture duration (default 60)")
     parser.add_argument("--output", type=Path, help="new output file (default: a temporary file)")
+    parser.add_argument("--dashboard", action="store_true", help="serve the live bench display on loopback")
+    parser.add_argument("--port", type=int, default=8081, help="dashboard HTTP port")
     parser.add_argument("--live", action="store_true", help="display measurements and packet age")
     parser.add_argument("--walk", action="store_true", help="display timed away/pause/return prompts")
     parser.add_argument("--direction-map", choices=APPROACH_BYTE, default=LOCAL_MAP,
@@ -84,7 +92,7 @@ def main():
     if args.seconds < 1:
         parser.error("--seconds must be positive")
 
-    with open(args.port, "rb", buffering=0) as radar:
+    with open(args.port_device, "rb", buffering=0) as radar:
         previous = termios.tcgetattr(radar)
         try:
             tty.setraw(radar, termios.TCSANOW)
@@ -96,8 +104,17 @@ def main():
             with (args.output.open("xb") if args.output else tempfile.NamedTemporaryFile(
                     prefix="veloradar-", suffix=".bin", delete=False)) as capture:
                 with open(str(capture.name) + ".jsonl", "x") as journal:
-                    record(radar, capture, journal, args.seconds, args.live or args.walk,
-                           args.walk, args.direction_map)
+                    view = LiveView(args.port_device, args.direction_map) if args.dashboard else None
+                    server = dashboard(args.port, view.snapshot) if view else None
+                    if server:
+                        Thread(target=server.serve_forever, daemon=True).start()
+                    try:
+                        record(radar, capture, journal, args.seconds, args.live or args.walk,
+                               args.walk, args.direction_map, view)
+                    finally:
+                        if server:
+                            server.shutdown()
+                            server.server_close()
         finally:
             termios.tcsetattr(radar, termios.TCSANOW, previous)
 

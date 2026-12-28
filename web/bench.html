@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VeloRadar · Bench monitor</title><link rel="stylesheet" href="/style.css"></head>
+<body><header><div class="brand"><span class="mark">◉</span> VeloRadar</div><span class="tag" id="mode">BENCH MONITOR</span></header>
+<main><section class="intro"><div><h1>Measured targets</h1><p id="source"></p></div>
+<label>Range scale<select id="scale"><option value="10">10 m · walking test</option><option>25</option><option>100</option></select></label></section>
+<section class="panel"><h2 id="status" role="status">Waiting for radar data</h2>
+<canvas id="plot" width="900" height="320" aria-label="Reported bearing against measured range"></canvas>
+<div class="transport" id="controls" hidden><button id="play">Play</button><button id="back" aria-label="Previous packet">←</button><button id="next" aria-label="Next packet">→</button><input id="seek" type="range" aria-label="Capture position" min="0" value="0"><span id="time"></span></div>
+<div class="tablewrap"><table><thead><tr><th>Report slot</th><th>Range</th><th>Bearing</th><th>Direction</th><th>Closing speed</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<footer>LD2451 bench measurements. Slot numbers apply to one report. Sensor acquisition time and ground truth are unknown.</footer>
+</main><script src="/bench.js"></script></body></html>

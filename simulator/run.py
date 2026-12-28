@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 from simulator.capture import create_capture, validate_capture
 from simulator.metrics import summarize
-from simulator.model import encode, SCENARIOS
+from simulator.model import encode, PROFILE_INTERVAL_MS, SCENARIOS
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -51,7 +51,8 @@ if __name__=="__main__":
     parser.add_argument("--seed",type=int,default=7)
     parser.add_argument("--no-noise",action="store_true")
     parser.add_argument("--duration",type=float,default=20,help="Synthetic duration in seconds (max 60)")
-    parser.add_argument("--dt-ms",type=int,default=100,help="Frame cadence in milliseconds")
+    parser.add_argument("--profile", choices=PROFILE_INTERVAL_MS, default="generic")
+    parser.add_argument("--dt-ms",type=int,help="Frame cadence in milliseconds")
     parser.add_argument("--miss-probability",type=float,default=0)
     parser.add_argument("--false-detection-probability",type=float,default=0)
     parser.add_argument("--latency-ms",type=int,default=0)
@@ -62,7 +63,7 @@ if __name__=="__main__":
         result=replay_capture(load_capture(args.replay))
     else:
         capture=create_capture(args.scenario,args.range_m,args.seed,not args.no_noise,args.duration,args.dt_ms,
-                       args.miss_probability,args.false_detection_probability,args.latency_ms,args.jitter_ms)
+                       args.miss_probability,args.false_detection_probability,args.latency_ms,args.jitter_ms,args.profile)
         if args.capture_out:
             from simulator.capture import save_capture
             save_capture(args.capture_out,capture)

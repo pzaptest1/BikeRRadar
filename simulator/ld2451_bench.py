@@ -82,16 +82,9 @@ def show(event, ms):
     print(f"{prefix}  {message}", flush=True)
 
 
-def replay(path, direction_map=None):
+def capture_events(path, direction_map=None):
     decoder = StreamDecoder(direction_map or LOCAL_MAP)
-    counts = Counter()
-
-    def display(data, ms, final=False):
-        for event in decoder.feed(data, final):
-            key = event["kind"]
-            counts[key] += event["bytes"] if key == "invalid" else 1
-            show(event, ms)
-
+    last_ms = None
     journal_path = Path(str(path) + ".jsonl")
     with path.open("rb") as raw:
         if journal_path.exists():
@@ -108,7 +101,7 @@ def replay(path, direction_map=None):
                     decoder = StreamDecoder(direction_map or recorded)
                 elif first:
                     lines = chain((first,), journal)
-                print(f"Direction mapping: {decoder.direction_map}")
+                yield 0, dict(kind="direction-map", name=decoder.direction_map)
                 for line in lines:
                     event = json.loads(line)
                     ms = event["ms"]
@@ -122,9 +115,10 @@ def replay(path, direction_map=None):
                         data = raw.read(size)
                         if len(data) != size:
                             raise ValueError("raw file shorter than journal")
-                        display(data, ms)
+                        for packet in decoder.feed(data):
+                            yield ms, packet
                     elif event["kind"] == "prompt":
-                        print(f"{ms / 1000:6.2f}s  {event['text']}")
+                        yield ms, event
                     elif event["kind"] == "end":
                         ended = True
                     else:
@@ -132,14 +126,30 @@ def replay(path, direction_map=None):
             if not ended or raw.read(1):
                 raise ValueError("incomplete capture or unmatched journal")
         else:
-            print(f"Direction mapping: {decoder.direction_map}")
+            yield 0, dict(kind="direction-map", name=decoder.direction_map)
             while chunk := raw.read(4096):
-                display(chunk, None)
-        display(b"", None, final=True)
-    print(f"{counts['report']} target reports, {counts['zero-length']} zero-length packets, "
-          f"{counts['invalid']} invalid/unframed bytes")
+                for packet in decoder.feed(chunk):
+                    yield None, packet
+        for packet in decoder.feed(b"", final=True):
+            yield last_ms, packet
     if decoder.offset == 0:
         raise ValueError("capture contains no bytes")
+    yield last_ms, dict(kind="end")
+
+
+def replay(path, direction_map=None):
+    counts = Counter()
+    for ms, event in capture_events(path, direction_map):
+        kind = event["kind"]
+        if kind == "direction-map":
+            print(f"Direction mapping: {event['name']}")
+        elif kind == "prompt":
+            print(f"{ms / 1000:6.2f}s  {event['text']}")
+        elif kind != "end":
+            counts[kind] += event["bytes"] if kind == "invalid" else 1
+            show(event, ms)
+    print(f"{counts['report']} target reports, {counts['zero-length']} zero-length packets, "
+          f"{counts['invalid']} invalid/unframed bytes")
 
 
 if __name__ == "__main__":

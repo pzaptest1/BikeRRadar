@@ -4,22 +4,85 @@ A research prototype for a bicycle-mounted rear-approach radar and smart tail li
 
 **Not a road safety device.** No actual radar, lighting, wireless link, batteries, ESP32 firmware or Wahoo integration has been validated. Never use the model's "No detection" as confirmation that a road is clear. Keep normal observation and an independent approved light.
 
-## Start here (Docker, recommended on the Intel Mac)
+## Run the dashboards on the Mac
 
-1. Extract the ZIP into your chosen project directory and open the `VeloRadar` folder in VS Code.
-2. Ensure Docker Desktop is running and Docker Compose v2 is available.
-3. From the VS Code terminal:
+| Dashboard | Port |
+|---|---|
+| Synthetic simulation | `8080` |
+| Replay measured targets from a saved capture | `8081` |
+| Display and record live USB radar targets | `8082` |
+
+Run each command from the VeloRadar project directory. Each dashboard runs independently.
+To view them side by side, use a separate terminal and browser tab for each.
+
+### Synthetic simulation · port 8080
 
 ```sh
-docker compose build
-docker compose run --rm lab make test
-docker compose up lab
+make lab
 ```
 
-4. Open http://localhost:8080. Select a scenario and radar limit, run, then play or scrub through the frames. Export JSON for offline analysis.
-5. Stop with Ctrl+C or `docker compose down`.
+Open the [simulation dashboard](http://127.0.0.1:8080), choose a scenario, click
+**Run scenario**, then **Play**. The **LD2451 walk** preset generates synthetic
+targets using the observed walking-test cadence. This mode works without a radar or capture file.
 
-The initial Docker image build requires access to Docker Hub and Debian package repositories; no network or third-party Python/JS libraries are needed at runtime. Source is baked into the image; rebuild after edits (`docker compose up --build lab`). Port 8080 is published only to loopback. The current native and Docker test baseline is recorded in `docs/verification.md`.
+### Measured targets from a recording · port 8081
+
+```sh
+python3 -m simulator.bench_view "$HOME/Desktop/veloradar-both-away-20261224-150029.bin" --port 8081
+```
+
+Open the [recorded capture dashboard](http://127.0.0.1:8081) and press **Play**.
+To replay another walk, substitute its `.bin` path. Keep the adjacent `.bin.jsonl`
+timing journal beside it for playback at recorded host receipt times. Drag the
+slider to seek or use the arrows to inspect individual packets. A raw file
+without a journal supports packet stepping with timing marked unknown.
+
+### Measured targets from live USB · port 8082
+
+Run `ls /dev/cu.*` before and after connecting the adapter. Replace
+`/dev/cu.YOUR-ADAPTER` with the newly listed device and run the recorder on the Mac.
+Choose a fresh output filename for each walk.
+
+```sh
+python3 -m simulator.record_ld2451 /dev/cu.YOUR-ADAPTER --dashboard --port 8082 \
+  --seconds 60 --output "$HOME/Desktop/bench-walk.bin"
+```
+
+Open the [live target dashboard](http://127.0.0.1:8082) while it records.
+The plot shows measured range horizontally and reported bearing vertically.
+Choose a larger range scale for targets beyond 10 m. The table shows every
+target in the report, its direction and signed closing speed. Slot numbers
+apply to a single report. Reports older than 500 ms show as stale.
+
+After 60 seconds the live server closes. To replay that walk in the same browser tab,
+run the following command, reload the page and press **Play**.
+
+```sh
+python3 -m simulator.bench_view "$HOME/Desktop/bench-walk.bin" --port 8082
+```
+
+Use Ctrl+C in the corresponding terminal to stop a simulation or replay server.
+
+## Run the synthetic simulation with Docker
+
+Start Docker Desktop and run these commands from the `VeloRadar` directory.
+
+| Task | Command |
+|---|---|
+| Start the simulation in the background | `docker compose up -d lab` |
+| Check whether it is running | `docker compose ps` |
+| Follow the logs | `docker compose logs -f lab` (Ctrl+C exits the log view) |
+| Rebuild and start after code changes | `docker compose up -d --build lab` |
+| Run the test suite | `docker compose run --rm lab make test` |
+| Shut down gracefully and remove the project's containers and network | `docker compose down` |
+
+Once started, open the [simulation dashboard](http://127.0.0.1:8080), choose a scenario and click **Run scenario**.
+
+For a foreground session, run `docker compose up lab`. Press **Ctrl+C** in that
+terminal to stop the simulation gracefully. You can then run `docker compose down`
+to clean up the stopped container and network.
+
+The first start builds the image and requires access to Docker Hub and Debian package repositories. Port 8080 is published only to loopback. See the [verification report](docs/verification.md) for the native and Docker test baseline.
 
 ## Native alternative (macOS / Linux)
 
@@ -81,7 +144,7 @@ To record one minute on your Mac, run `ls /dev/cu.*` before and after plugging i
 python3 -m simulator.record_ld2451 /dev/cu.YOUR-ADAPTER
 ```
 
-The recorder uses 115200 baud and prints the temporary binary file path and byte count. Use `--output PATH` to keep the bytes at a new path outside the repository. A zero-byte file means no bytes were received. A timed capture can start or end mid-report and may need alignment before offline decoding. Host receipt timestamps are a future step.
+The recorder uses 115200 baud and prints the temporary binary file path and byte count. Use `--output PATH` to keep the bytes at a new path outside the repository. A zero-byte file means no bytes were received. A timed capture can start or end mid-report and may need alignment before offline decoding. The adjacent timing journal records when the Mac received each chunk of bytes.
 
 ## Phase 1C experiments
 
@@ -158,3 +221,19 @@ using the manufacturer’s convention, pass `--direction-map published`.
 New journals record the selected mapping; replay uses it unless overridden.
 Raw files and older journals carry no unit identity and default to the local
 bench mapping. The aligned reader and its protocol example use the published mapping.
+
+### Offline walk-based measurement preset
+
+The dashboard opens with **LD2451 walk** selected and optional synthetic noise
+off. This preset uses a fixed 140 ms step, the median host interval between
+adjacent target reports in each of three timestamped walks, and rounds
+synthetic detections to whole metres and whole km/h. Rounding to nearest is a
+model choice. Synthetic truth retains its precision. Playback and JSON export
+use the selected interval. For batch runs use `python3 -m simulator.run --profile
+ld2451-walk --no-noise` (on one line). No radar or capture files are needed.
+
+The selected detection limit and vehicle trajectories are scenario assumptions.
+The walks covered approximately 2–6 m and provided no independent range,
+speed or acquisition-time reference. They do not establish vehicle detection
+range, noise, latency or missed-detection rates. Quiet zero-length packets have
+unknown meaning. The preset does not infer health or absence from them.

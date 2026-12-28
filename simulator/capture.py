@@ -2,7 +2,7 @@
 import json
 import math
 from pathlib import Path
-from simulator.model import SCENARIOS, generate
+from simulator.model import PROFILE_INTERVAL_MS, SCENARIOS, generate
 
 SCHEMA = "veloradar.capture"
 SCHEMA_VERSION = 1
@@ -28,8 +28,10 @@ def validate_capture(capture):
             or capture["schema_version"] != SCHEMA_VERSION):
         raise ValueError("Unsupported capture schema")
     metadata = capture["metadata"]
-    if not isinstance(metadata, dict) or set(metadata) != _METADATA_KEYS:
+    if not isinstance(metadata, dict) or set(metadata) not in (_METADATA_KEYS, _METADATA_KEYS | {"profile"}):
         raise ValueError("Invalid capture metadata")
+    if metadata.get("profile", "generic") not in tuple(PROFILE_INTERVAL_MS):
+        raise ValueError("Unknown measurement profile")
     if (not isinstance(metadata["scenario"],str)
             or (metadata["scenario"] not in SCENARIOS and metadata["scenario"] != "golden")):
         raise ValueError("Invalid capture scenario")
@@ -86,17 +88,23 @@ def validate_capture(capture):
     return capture
 
 
-def create_capture(scenario="single", range_m=150, seed=7, noise=True, duration_s=20, dt_ms=100,
-                   miss_probability=0, false_detection_probability=0, latency_ms=0, jitter_ms=0):
+def create_capture(scenario="single", range_m=150, seed=7, noise=True, duration_s=20, dt_ms=None,
+                   miss_probability=0, false_detection_probability=0, latency_ms=0, jitter_ms=0, profile="generic"):
+    if profile not in PROFILE_INTERVAL_MS:
+        raise ValueError("Unknown measurement profile")
+    if dt_ms is None:
+        dt_ms = PROFILE_INTERVAL_MS[profile]
     metadata = {
         "scenario": scenario, "range_m": range_m, "seed": seed, "noise": noise,
         "duration_s": duration_s, "dt_ms": dt_ms, "miss_probability": miss_probability,
         "false_detection_probability": false_detection_probability, "latency_ms": latency_ms,
         "jitter_ms": jitter_ms,
     }
+    if profile != "generic":
+        metadata["profile"] = profile
     capture = {"schema": SCHEMA, "schema_version": SCHEMA_VERSION, "metadata": metadata,
                "samples": list(generate(scenario, range_m, seed, duration_s, dt_ms, noise,
-                                        miss_probability, false_detection_probability, latency_ms, jitter_ms))}
+                                        miss_probability, false_detection_probability, latency_ms, jitter_ms, profile))}
     return validate_capture(capture)
 
 

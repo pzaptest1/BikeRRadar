@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
-from simulator.model import SCENARIOS
+from simulator.model import PROFILE_INTERVAL_MS, SCENARIOS
 from simulator.run import run
 
 WEB=Path(__file__).resolve().parents[1]/"web"
@@ -27,9 +27,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if url.path=="/api/simulate":
             try:
-                q=parse_qs(url.query,keep_blank_values=True,max_num_fields=10)
+                q=parse_qs(url.query,keep_blank_values=True,max_num_fields=11)
                 allowed={"scenario","range","noise","seed","duration","dt_ms","miss_probability",
-                         "false_detection_probability","latency_ms","jitter_ms"}
+                         "false_detection_probability","latency_ms","jitter_ms","profile"}
                 if set(q)-allowed or any(len(v)!=1 for v in q.values()):
                     raise ValueError()
                 scenario=q.get("scenario",["single"])[0]
@@ -37,7 +37,10 @@ class Handler(BaseHTTPRequestHandler):
                 seed=int(q.get("seed",["7"])[0])
                 noise=q.get("noise",["1"])[0]
                 duration=float(q.get("duration",["20"])[0])
-                dt_ms=int(q.get("dt_ms",["100"])[0])
+                profile=q.get("profile",["generic"])[0]
+                if profile not in PROFILE_INTERVAL_MS:
+                    raise ValueError()
+                dt_ms=int(q.get("dt_ms",[PROFILE_INTERVAL_MS[profile]])[0])
                 miss_probability=float(q.get("miss_probability",["0"])[0])
                 false_detection_probability=float(q.get("false_detection_probability",["0"])[0])
                 latency_ms=int(q.get("latency_ms",["0"])[0])
@@ -54,7 +57,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 body=json.dumps(run(scenario,range_m,seed,noise=="1",duration_s=duration,dt_ms=dt_ms,
                                     miss_probability=miss_probability,false_detection_probability=false_detection_probability,
-                                    latency_ms=latency_ms,jitter_ms=jitter_ms),allow_nan=False).encode()
+                                    latency_ms=latency_ms,jitter_ms=jitter_ms,profile=profile),allow_nan=False).encode()
                 self.send(200,body,"application/json")
             except Exception as exc:
                 self.log_error("Simulation failed: %s",type(exc).__name__)

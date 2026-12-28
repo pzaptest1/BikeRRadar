@@ -28,6 +28,19 @@ class HTTPTests(unittest.TestCase):
             data=json.load(r)
             self.assertEqual(data["range_m"],50)
             self.assertEqual(data["samples"][45]["assessment"]["reason"],"stale")
+    def test_walk_preset(self):
+        query = "scenario=matching&range=100&noise=0&profile=ld2451-walk"
+        with urlopen(self.url + "/api/simulate?" + query, timeout=5) as response:
+            data = json.load(response)
+        self.assertEqual(data["profile"], "ld2451-walk")
+        self.assertEqual(data["dt_ms"], 140)
+        sample = data["samples"][1]
+        self.assertEqual(sample["now_ms"], 140)
+        for truth, target in zip(sample["truth"], sample["frame"]["targets"]):
+            self.assertEqual(target["range_m"], round(truth["range_m"]))
+            self.assertAlmostEqual(target["closing_mps"] * 3.6, round(truth["closing_mps"] * 3.6))
+        self.assertLess(sample["frame"]["targets"][1]["closing_mps"], 0)
+
     def test_fault_controls(self):
         query="scenario=empty&duration=1&dt_ms=100&false_detection_probability=1&latency_ms=600&jitter_ms=0"
         with urlopen(self.url+"/api/simulate?"+query,timeout=5) as response:

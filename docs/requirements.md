@@ -62,3 +62,19 @@ frames and malformed input. Keep undocumented zero-length packets visible.
 For the project’s bench unit, interpret direction byte 01 as positive closing
 and 00 as receding. Preserve the raw byte alongside the interpretation. Retain
 the published convention for the reference reader and as a bench CLI option.
+
+An offline synthetic measurement preset may use locally observed reporting
+cadence and wire resolution. Its outputs must preserve separate continuous
+truth and propagate the selected preset and timing in exported replay data.
+
+The Mac bench display must show measured LD2451 reports during recording and
+replay the same packets with host receipt timing when available. Quiet, stale,
+invalid and zero-length input must be distinguishable from a zero-target report.
+
+The initial ESP32-S3 bench firmware replays the journalled capture once per reset
+over serial with its direction mapping, recorded elapsed times and fault events.
+
+The BLE replay bench starts the recorded walk at subscription and carries each
+complete event to the Mac. The receiver uses local monotonic receipt time to
+expire target data after 500 ms and clears targets on link loss or an invalid
+event. A new subscription must start a fresh replay.

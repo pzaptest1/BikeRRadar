@@ -10,6 +10,8 @@ class Vehicle:
     speed_kmh: float
     lateral_m: float = 2.0
 
+PROFILE_INTERVAL_MS = {"generic": 100, "ld2451-walk": 140}
+
 SCENARIOS = {
     "single": ("Single overtake", 30, [Vehicle(1, 170, 90)]),
     "multiple": ("Multiple vehicles", 30, [Vehicle(1, 100, 65), Vehicle(2, 175, 100), Vehicle(3, 240, 85)]),
@@ -22,8 +24,12 @@ SCENARIOS = {
     "unhealthy": ("Radar self-reported fault", 30, [Vehicle(1, 150, 75)]),
 }
 
-def generate(scenario="single", range_m=150, seed=7, duration_s=20, dt_ms=100, noise=True,
-             miss_probability=0, false_detection_probability=0, latency_ms=0, jitter_ms=0):
+def generate(scenario="single", range_m=150, seed=7, duration_s=20, dt_ms=None, noise=True,
+             miss_probability=0, false_detection_probability=0, latency_ms=0, jitter_ms=0, profile="generic"):
+    if profile not in PROFILE_INTERVAL_MS:
+        raise ValueError("Unknown measurement profile")
+    if dt_ms is None:
+        dt_ms = PROFILE_INTERVAL_MS[profile]
     if scenario not in SCENARIOS or range_m not in (25, 50, 100, 150):
         raise ValueError("Unsupported scenario or range")
     if not (0 < duration_s <= 60 and 20 <= dt_ms <= 1000):
@@ -77,6 +83,10 @@ def generate(scenario="single", range_m=150, seed=7, duration_s=20, dt_ms=100, n
             if false_detection_probability and rng.random() < false_detection_probability and len(observed)<16:
                 observed.append(dict(id=2_000_000+ms//dt_ms,
                                      range_m=rng.uniform(0.1,range_m),closing_mps=rng.uniform(1,20)))
+            if profile == "ld2451-walk":
+                for target in observed:
+                    target["range_m"] = round(target["range_m"])
+                    target["closing_mps"] = round(target["closing_mps"] * 3.6) / 3.6
             frame=dict(captured_ms=ms,healthy=not(scenario=="unhealthy" and 4000<=ms<8000),targets=observed)
             jitter=rng.randint(-jitter_ms,jitter_ms) if jitter_ms else 0
             pending.append((ms+max(0,latency_ms+jitter),ms,frame))

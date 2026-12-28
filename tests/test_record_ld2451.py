@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from urllib.request import urlopen
 
 
 class RecorderTests(unittest.TestCase):
@@ -18,12 +19,22 @@ class RecorderTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "capture.bin"
             command = [sys.executable, "-m", "simulator.record_ld2451",
-                       os.ttyname(slave), "--live", "--direction-map", "published", "--seconds", "1", "--output", str(path)]
+                       os.ttyname(slave), "--dashboard", "--port", "0", "--live", "--direction-map", "published", "--seconds", "1", "--output", str(path)]
             with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                   text=True) as recorder:
+                address = recorder.stdout.readline().strip().removeprefix("Bench dashboard: ")
                 ready = recorder.stdout.readline()
                 if ready.startswith("Recording"):
+                    with urlopen(address + "/api/bench", timeout=2) as response:
+                        self.assertIsNone(json.load(response)["event"])
                     os.write(master, bytes(range(256)) + EXAMPLE)
+                    for _ in range(50):
+                        with urlopen(address + "/api/bench", timeout=2) as response:
+                            snapshot = json.load(response)
+                        if snapshot["event"] and snapshot["event"]["kind"] == "report":
+                            break
+                    self.assertEqual(snapshot["mode"], "live")
+                    self.assertEqual(len(snapshot["event"]["targets"]), 3)
                 stdout, stderr = recorder.communicate(timeout=5)
                 self.assertEqual(recorder.returncode, 0, stderr)
                 self.assertIn(f"{256 + len(EXAMPLE)} bytes", stdout)

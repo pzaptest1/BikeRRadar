@@ -54,14 +54,14 @@ function render(){
 }
 async function load(){
   if(loading)return;loading=true;stop();enable(false);$("run").disabled=true;$("runStatus").textContent="Running C++ engine…";
-  try{const q=new URLSearchParams({scenario:$("scenario").value,range:$("range").value,noise:$("noise").checked?"1":"0"});const r=await fetch("/api/simulate?"+q);if(!r.ok)throw Error("Simulation unavailable");data=await r.json();index=0;$("seek").max=data.samples.length-1;render();enable(true);$("runStatus").textContent="Native engine · "+data.samples.length+" frames";}
+  try{const q=new URLSearchParams({scenario:$("scenario").value,range:$("range").value,profile:$("profile").value,noise:$("noise").checked?"1":"0"});const r=await fetch("/api/simulate?"+q);if(!r.ok)throw Error("Simulation unavailable");data=await r.json();index=0;$("seek").max=data.samples.length-1;render();enable(true);$("runStatus").textContent="Native engine · "+data.samples.length+" frames";}
   catch(e){$("runStatus").textContent=e.message;data=null;$("state").textContent="UNAVAILABLE";$("reason").textContent="Run make and restart the lab";$("alert").className="alert fault";for(const id of ["ttc","count","target","age","reference","instant"])$(id).textContent="—";$("rows").replaceChildren();$("frameInfo").textContent="No current simulation";for(const id of ["road","timeline"]){const c=$(id);c.getContext("2d").clearRect(0,0,c.width,c.height);}}
   finally{loading=false;$("run").disabled=false;}
 }
 $("run").onclick=load;
 $("seek").oninput=e=>{stop();index=Number(e.target.value);render();};
 $("reset").onclick=()=>{stop();index=0;render();};
-$("play").onclick=()=>{if(timer){stop();return;}if(index>=data.samples.length-1)index=0;render();$("play").textContent="Pause";timer=setInterval(()=>{if(index>=data.samples.length-1){stop();return;}index++;render();},100);};
+$("play").onclick=()=>{if(timer){stop();return;}if(index>=data.samples.length-1)index=0;render();$("play").textContent="Pause";timer=setInterval(()=>{if(index>=data.samples.length-1){stop();return;}index++;render();},data.dt_ms);};
 $("export").onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="veloradar-"+data.scenario+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 for(const [state,label] of Object.entries(labels)){const span=document.createElement("span");span.className=state.toLowerCase();span.textContent="● "+label;$("legend").append(span);}
 load();
